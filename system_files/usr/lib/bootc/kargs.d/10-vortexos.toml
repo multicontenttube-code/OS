@@ -1,0 +1,2 @@
+# VortexOS static bootc kernel arguments (applied across all atomic deployments)
+kargs = ["quiet", "splash", "psi=1"]

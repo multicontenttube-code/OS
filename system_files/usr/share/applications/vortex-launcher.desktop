@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=VortexOS 3-Platform Launcher
+Comment=Unified Windows, Linux, and Android game library & Quick HUD
+Exec=/usr/bin/vortex-launcher
+Icon=applications-games
+Terminal=false
+Type=Application
+Categories=Game;

@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=VortexOS
+Description=Smoked-glass 4K wallpaper SDDM greeter matching VortexOS Lock Screen
+Author=VortexOS
+Copyright=MIT
+License=MIT
+Type=sddm-theme
+Version=0.1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# VortexOS Gaming Mode Wayland session wrapper
+# Dynamically detects connected display resolution, publishes D-Bus/systemd session env,
+# and launches gamescope hosting the Qt6/QML Vortex Unified 3-Platform Launcher.
+set -euo pipefail
+
+# Load defaults and hardware-probed GPU overrides
+[ -f /etc/vortexos/gamescope.env ] && source /etc/vortexos/gamescope.env
+[ -f /run/vortexos/gpu-profile.env ] && source /run/vortexos/gpu-profile.env
+[ -f "${HOME}/.config/vortexos/gamescope.env" ] && source "${HOME}/.config/vortexos/gamescope.env"
+
+# Prefer native Wayland with clean XWayland fallback so Qt6 never fails to start
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+export XDG_CURRENT_DESKTOP=VortexOS
+export XDG_SESSION_TYPE=wayland
+export PROTON_USE_NTSYNC="${PROTON_USE_NTSYNC:-1}"
+
+# Publish Wayland/desktop env to systemd user session so Flatpaks, portals, PipeWire & Steam links work
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR 2>/dev/null || true
+fi
+
+# Ensure user audio & portal daemons are ready
+systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
+
+# Probe connected display preferred resolution (WxH) instead of hardcoding 1920x1080
+DETECTED_W=""
+DETECTED_H=""
+for status_file in /sys/class/drm/card*-*/status; do
+    [ -f "${status_file}" ] || continue
+    if [ "$(cat "${status_file}" 2>/dev/null)" = "connected" ]; then
+        modes_file="$(dirname "${status_file}")/modes"
+        if [ -f "${modes_file}" ]; then
+            first_mode="$(head -n 1 "${modes_file}" 2>/dev/null || true)"
+            if [[ "${first_mode}" =~ ^([0-9]+)x([0-9]+) ]]; then
+                DETECTED_W="${BASH_REMATCH[1]}"
+                DETECTED_H="${BASH_REMATCH[2]}"
+                break
+            fi
+        fi
+    fi
+done
+
+WIDTH="${DETECTED_W:-${VORTEX_GAMESCOPE_WIDTH:-1920}}"
+HEIGHT="${DETECTED_H:-${VORTEX_GAMESCOPE_HEIGHT:-1080}}"
+
+# VirtualBox / QEMU / VMware virtual GPUs lack bare-metal DRM Vulkan leasing for gamescope:
+# gracefully hand off to KDE Plasma Wayland instead of crashing into a black screen loop.
+if [ "${VORTEX_IS_VM:-0}" = "1" ] || ! command -v gamescope >/dev/null 2>&1; then
+    echo "[VortexOS] Virtual GPU or missing gamescope detected — falling back cleanly to KDE Plasma desktop." >&2
+    if command -v startplasma-wayland >/dev/null 2>&1; then
+        exec startplasma-wayland
+    fi
+    exec /usr/bin/vortex-launcher --gaming-mode
+fi
+
+GAMESCOPE_ARGS=(
+    -W "${WIDTH}"
+    -H "${HEIGHT}"
+    -f
+    --adaptive-sync
+    --expose-wayland
+)
+
+if [ "${VORTEX_GAMESCOPE_REFRESH:-0}" -gt 0 ] 2>/dev/null; then
+    GAMESCOPE_ARGS+=(-r "${VORTEX_GAMESCOPE_REFRESH}")
+fi
+
+if [ "${VORTEX_GAMESCOPE_FILTER:-fsr}" = "fsr" ]; then
+    GAMESCOPE_ARGS+=(--scaler fsr)
+fi
+
+if [ "${VORTEX_GAMESCOPE_FPS_LIMIT:-0}" -gt 0 ] 2>/dev/null; then
+    GAMESCOPE_ARGS+=(--framerate-limit "${VORTEX_GAMESCOPE_FPS_LIMIT}")
+fi
+
+exec gamescope "${GAMESCOPE_ARGS[@]}" -- /usr/bin/vortex-launcher --gaming-mode

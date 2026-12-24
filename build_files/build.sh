@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+set -ouex pipefail
+
+echo "==> Building VortexOS (${VORTEX_VARIANT:-open}) v${VORTEX_VERSION:-0.1.0}"
+
+# 1. Install core gaming, power-mode, scheduling, Waydroid, and Qt6/QML dependencies
+# Note: Bazzite base already includes KDE Plasma (Qt6), Mesa, gamescope, Steam,
+# Waydroid support, and the OGC kernel (ntsync + binder_linux + sched_ext).
+PACKAGES=(
+    tuned
+    tuned-ppd
+    thermald
+    firewalld
+    scx-scheds
+    scx-tools
+    gamescope
+    gamemode
+    mangohud
+    steam-devices
+    waydroid
+    umu-launcher
+    protontricks
+    cabextract
+    efibootmgr
+    brightnessctl
+    pciutils
+    wl-clipboard
+    grim
+    spectacle
+    ydotool
+    wtype
+    ffmpeg
+    espeak-ng
+    pipewire-utils
+    git
+    htop
+    fastfetch
+    nano
+    vim-enhanced
+    ripgrep
+    curl
+    wget
+    jq
+    rsync
+    tree
+    p7zip
+    lzip
+    unzip
+    python3
+    python3-pip
+    python3-gobject
+    python3-evdev
+    python3-pillow
+    python3-numpy
+    python3-scipy
+    virtualbox-guest-additions
+    qemu-guest-agent
+    spice-vdagent
+    qt6-qtbase
+    qt6-qtdeclarative
+    qt6-qtwayland
+    qt6-qtsvg
+    qt6-qt5compat
+    qt6-qtvirtualkeyboard
+    plymouth
+    plymouth-plugin-script
+    inter-fonts
+    google-archivo-fonts
+    jetbrains-mono-fonts
+    papirus-icon-theme
+    papirus-icon-theme-dark
+    plasma-workspace-wallpapers
+)
+
+# Install packages that exist in enabled repos without failing if one is already layered
+dnf5 install -y --skip-unavailable "${PACKAGES[@]}"
+
+# Ensure PySide6 is available in immutable /usr/lib/vortexos (never /usr/local on bootc!)
+if ! python3 -c "import PySide6" 2>/dev/null; then
+    dnf5 install -y --skip-unavailable python3-pyside6 || \
+        pip3 install --no-cache-dir --target /usr/lib/vortexos/site-packages "PySide6-Essentials>=6.7,<6.10"
+fi
+
+# Install real-time CPU zero-shot voice cloning engine (Kyutai Pocket TTS, ~200ms TTFA on CPU)
+# into immutable /usr/lib/vortexos/axis-voice-venv (never /opt on bootc/ostree!)
+if [ ! -x /usr/lib/vortexos/axis-voice-venv/bin/python3 ]; then
+    echo "==> Installing Kyutai Pocket TTS real-time CPU voice cloning runtime..."
+    mkdir -p /usr/lib/vortexos
+    python3 -m venv /usr/lib/vortexos/axis-voice-venv || true
+    if [ -x /usr/lib/vortexos/axis-voice-venv/bin/pip ]; then
+        /usr/lib/vortexos/axis-voice-venv/bin/pip install --no-cache-dir --upgrade pip || true
+        /usr/lib/vortexos/axis-voice-venv/bin/pip install --no-cache-dir \
+            --extra-index-url https://download.pytorch.org/whl/cpu \
+            torch pocket-tts scipy numpy || true
+    fi
+fi
+
+# Pre-seed gaming Flatpaks installed cleanly by vortex-firstboot.service on initial boot
+mkdir -p /usr/share/vortexos/flatpaks
+cat << 'EOF' > /usr/share/vortexos/flatpaks/preinstall.list
+com.heroicgameslauncher.hgl
+net.davidotek.pupgui2
+com.moonlight_stream.Moonlight
+EOF
+
+# 2. Overlay VortexOS system files into root filesystem
+cp -av /ctx/system_files/etc/. /etc/
+cp -av /ctx/system_files/usr/. /usr/
+
+# 3. Install the unified Qt6/QML Vortex Launcher package into /usr/lib/vortexos
+mkdir -p /usr/lib/vortexos
+cp -av /ctx/launcher/vortex_launcher /usr/lib/vortexos/
+
+# Copy bundled 4K wallpapers into /usr/share/wallpapers/VortexOS/contents/images/
+if [ -d /ctx/launcher/vortex_launcher/assets/wallpapers ]; then
+    mkdir -p /usr/share/wallpapers/VortexOS/contents/images
+    cp -av /ctx/launcher/vortex_launcher/assets/wallpapers/. /usr/share/wallpapers/VortexOS/contents/images/
+fi
+
+# Ensure all VortexOS binaries are executable and register .exe/.apk MIME handlers
+chmod 0755 /usr/bin/vortex-*
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications || true
+fi
+
+# 4. Write variant marker so runtime tools know whether open or nvidia flavor is installed
+mkdir -p /etc/vortexos
+echo "${VORTEX_VARIANT:-open}" > /etc/vortexos/variant
+echo "${VORTEX_VERSION:-0.1.0}" > /etc/vortexos/version
+
+# 5. Apply VortexOS branding to /usr/lib/os-release (atomic image standard)
+if [ -f /usr/lib/os-release ]; then
+    sed -i 's/^NAME=.*/NAME="VortexOS"/' /usr/lib/os-release
+    sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"VortexOS ${VORTEX_VERSION:-0.1.0} (${VORTEX_VARIANT:-open})\"/" /usr/lib/os-release
+    sed -i 's/^ID=.*/ID=vortexos/' /usr/lib/os-release
+    sed -i 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vortexos"/' /usr/lib/os-release
+    if ! grep -q '^VARIANT_ID=' /usr/lib/os-release; then
+        echo "VARIANT_ID=${VORTEX_VARIANT:-open}" >> /usr/lib/os-release
+    else
+        sed -i "s/^VARIANT_ID=.*/VARIANT_ID=${VORTEX_VARIANT:-open}/" /usr/lib/os-release
+    fi
+fi
+
+# 6. Enable VortexOS systemd services & resolve power daemon conflict
+# tuned-ppd provides the D-Bus PowerProfiles API, so mask standalone power-profiles-daemon
+systemctl mask power-profiles-daemon.service || true
+systemctl enable tuned.service || true
+systemctl enable tuned-ppd.service || true
+systemctl enable thermald.service || true
+systemctl enable firewalld.service || true
+systemctl enable scx_loader.service || true
+systemctl enable bootc-fetch-apply-updates.timer || true
+systemctl enable vortex-gpu-probe.service
+systemctl enable vortex-power-boot.service
+systemctl enable vortex-firstboot.service
+systemctl enable vortex-ydotoold.service || true
+systemctl enable vortex-axis-voice.service || true
+# Note: vortex-mode-watcher.service is triggered dynamically by udev (99-vortex-power-mode.rules)
+
+# 7. Configure Plymouth theme & rebuild bootc initramfs via dracut so the splash actually renders
+if [ -d /usr/share/plymouth/themes ] && [ -d /usr/share/vortexos/plymouth/vortexos ]; then
+    cp -av /usr/share/vortexos/plymouth/vortexos /usr/share/plymouth/themes/vortexos
+    if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+        plymouth-set-default-theme vortexos || true
+    fi
+    KVER="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1 || true)"
+    if [ -n "${KVER}" ] && command -v dracut >/dev/null 2>&1; then
+        echo "==> Rebuilding bootc initramfs for kernel ${KVER} with VortexOS Plymouth theme..."
+        DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "${KVER}" --reproducible -v --add ostree -f "/usr/lib/modules/${KVER}/initramfs.img" || true
+    fi
+fi
+
+echo "==> VortexOS build phase complete."

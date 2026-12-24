@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""vortex-mode — VortexOS 3-mode controller CLI (gaming | normal | energysave | auto | status)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/vortexos")
+from vortex_core.mode import ModeController, VALID_MODES  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="vortex-mode",
+        description="Switch or inspect VortexOS modes (gaming, normal, energysave).",
+    )
+    parser.add_argument(
+        "action",
+        choices=[*VALID_MODES, "auto", "status"],
+        help="Target mode, 'auto' (power-aware), or 'status'.",
+    )
+    parser.add_argument(
+        "--switch-session",
+        action="store_true",
+        help="Restart the display manager into the mode's target Wayland session.",
+    )
+    parser.add_argument(
+        "--from-power-event",
+        action="store_true",
+        help="Indicates invocation from udev AC/battery hook (respects active session).",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print actions without modifying system state.",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit JSON output.")
+    args = parser.parse_args(argv)
+
+    controller = ModeController(dry_run=args.dry_run)
+
+    if args.action == "status":
+        state = controller.current_state()
+        if args.json:
+            print(json.dumps(state, indent=2))
+        else:
+            print(f"VortexOS Mode: {state.get('mode', 'unknown')}")
+            power = state.get("power") or {}
+            print(
+                f"Power: {'AC' if power.get('on_ac', True) else 'Battery'} "
+                f"({power.get('battery_percent', 'N/A')}%)"
+            )
+        return 0
+
+    result = controller.apply_mode(
+        args.action,
+        switch_session=args.switch_session and not args.from_power_event,
+        manual_override=not args.from_power_event,
+    )
+
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2))
+    else:
+        print(
+            f"[VortexOS] Activated mode={result.mode} "
+            f"(tuned={result.tuned_profile}, scx_lavd={result.scx_mode}, session={result.target_session})"
+        )
+        for warning in result.warnings:
+            print(f"  warning: {warning}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

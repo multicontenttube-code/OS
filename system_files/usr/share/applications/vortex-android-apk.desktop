@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install & Run Android APK (Waydroid)
+Comment=Directly install and launch any Android .apk or .xapk package in Waydroid
+Exec=/usr/bin/vortex-android-setup install-apk %f
+Icon=waydroid
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.android.package-archive;
+Categories=Game;Utility;

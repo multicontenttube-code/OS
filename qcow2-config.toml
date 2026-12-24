@@ -1,0 +1,17 @@
+# bootc-image-builder configuration strictly for `--type qcow2` (QEMU / KVM testing)
+# Provisions a ready-to-boot VM user (gamer / vortex) and 25 GiB root filesystem.
+
+[customizations]
+hostname = "vortexos-vm"
+
+[[customizations.user]]
+name = "gamer"
+password = "vortex"
+groups = ["wheel"]
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "25 GiB"
+
+[customizations.kernel]
+append = "quiet splash psi=1"

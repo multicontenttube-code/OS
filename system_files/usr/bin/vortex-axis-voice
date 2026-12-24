@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""VortexOS Real-Time Zero-Shot Voice Cloning Daemon & CLI for Axis AI Companion.
+
+Backends (auto-detected, optimized for CPU / Intel Iris Xe laptops without CUDA):
+  1. Kyutai Pocket TTS (`pocket-tts`, ~100M params, ~200ms TTFA, ~6x real-time on CPU)
+     - Clones Axis's voice from /usr/share/vortexos/voices/axis-sheldon-ref.wav
+     - Caches speaker embedding (.safetensors) for sub-second startup
+  2. Neuphonic NeuTTS-Air (`neutts`, Apache 2.0 GGUF CPU zero-shot cloning)
+  3. Reference / espeak-ng graceful fallback (never crashes if weights are not fetched yet)
+
+Local HTTP API (127.0.0.1:8787, CORS enabled for VortexOS preview & Qt6):
+  GET  /health     -> engine status, active voice sample, latency estimate
+  POST /speak      -> {"text": "...", "play": false} -> returns 24kHz WAV bytes
+  POST /set-voice  -> {"ref_wav": "/path/to/sample.wav"} -> reloads voice state
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import wave
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+# Prefer the immutable OS voice venv (/usr/lib/vortexos/axis-voice-venv) when launched via systemd on VortexOS
+_VENV_PY = Path("/usr/lib/vortexos/axis-voice-venv/bin/python3")
+if _VENV_PY.is_file() and Path(sys.executable).resolve() != _VENV_PY.resolve() and not os.environ.get("VORTEX_VOICE_NO_REEXEC"):
+    os.environ["VORTEX_VOICE_NO_REEXEC"] = "1"
+    os.execv(str(_VENV_PY), [str(_VENV_PY), *sys.argv])
+
+DEFAULT_REF_CANDIDATES = (
+    Path(os.environ.get("VORTEX_AXIS_VOICE_REF", "")),
+    Path("/usr/share/vortexos/voices/axis-sheldon-ref.wav"),
+    Path(__file__).resolve().parents[3] / "usr" / "share" / "vortexos" / "voices" / "axis-sheldon-ref.wav",
+    Path(__file__).resolve().parents[4] / "design" / "assets" / "voices" / "axis-sheldon-ref.wav",
+)
+
+
+def resolve_default_ref() -> Path:
+    for cand in DEFAULT_REF_CANDIDATES:
+        if str(cand) and cand.is_file():
+            return cand
+    return Path("/usr/share/vortexos/voices/axis-sheldon-ref.wav")
+
+
+def _pcm_float_to_wav_bytes(samples, sample_rate: int = 24000) -> bytes:
+    """Convert float32 [-1..1] audio array or list into 16-bit mono PCM WAV bytes."""
+    import array
+
+    if hasattr(samples, "detach"):
+        samples = samples.detach().cpu().numpy()
+    if hasattr(samples, "reshape"):
+        flat = samples.reshape(-1)
+        try:
+            import numpy as np
+            clipped = np.clip(flat, -1.0, 1.0)
+            pcm16 = (clipped * 32767.0).astype(np.int16).tobytes()
+        except Exception:
+            buf = array.array("h", (max(-32767, min(32767, int(float(x) * 32767.0))) for x in flat))
+            pcm16 = buf.tobytes()
+    else:
+        buf = array.array("h", (max(-32767, min(32767, int(float(x) * 32767.0))) for x in samples))
+        pcm16 = buf.tobytes()
+
+    out = io.BytesIO()
+    with wave.open(out, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(pcm16)
+    return out.getvalue()
+
+
+def play_wav_bytes_local(wav_bytes: bytes) -> bool:
+    """Play synthesized WAV audio asynchronously through PipeWire / PulseAudio / ffplay."""
+    for player in ("pw-play", "paplay", "aplay", "ffplay"):
+        if shutil.which(player):
+            tmp = tempfile.NamedTemporaryFile(prefix="vortex-axis-", suffix=".wav", delete=False)
+            try:
+                tmp.write(wav_bytes)
+                tmp.close()
+                cmd = [player, "-nodisp", "-autoexit", "-loglevel", "quiet", tmp.name] if player == "ffplay" else [player, tmp.name]
+                subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+            except OSError:
+                try:
+                    os.unlink(tmp.name)
+                except OSError:
+                    pass
+    return False
+
+
+class RealTimeVoiceCloner:
+    """Thread-safe zero-shot voice cloning engine (Kyutai Pocket TTS -> NeuTTS-Air -> fallback)."""
+
+    def __init__(self, ref_wav: Path, cache_dir: Path | None = None, preferred_engine: str = "auto") -> None:
+        self.ref_wav = ref_wav
+        self.cache_dir = cache_dir or (Path.home() / ".cache" / "vortexos" / "axis-voice")
+        self.preferred_engine = preferred_engine
+        self.engine_name = "initializing"
+        self.sample_rate = 24000
+        self.last_error = ""
+        self._lock = threading.Lock()
+        self._model = None
+        self._voice_state = None
+        self._load_engine()
+
+    def _load_engine(self) -> None:
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        # 1. Primary: Kyutai Pocket TTS (~200ms TTFA on CPU, 6x real-time)
+        if self.preferred_engine in ("auto", "pocket-tts"):
+            try:
+                from pocket_tts import TTSModel  # type: ignore
+
+                model = TTSModel.load_model()
+                state_cache = self.cache_dir / f"{self.ref_wav.stem}.safetensors"
+                if state_cache.is_file():
+                    voice_state = model.get_state_for_audio_prompt(str(state_cache))
+                elif self.ref_wav.is_file():
+                    voice_state = model.get_state_for_audio_prompt(str(self.ref_wav))
+                    try:
+                        from pocket_tts import export_model_state  # type: ignore
+                        export_model_state(voice_state, str(state_cache))
+                    except Exception:
+                        pass
+                else:
+                    voice_state = model.get_state_for_audio_prompt("alba")
+                self._model = model
+                self._voice_state = voice_state
+                self.sample_rate = int(getattr(model, "sample_rate", 24000))
+                self.engine_name = "pocket-tts"
+                self.last_error = ""
+                return
+            except Exception as exc:
+                self.last_error = f"pocket-tts unavailable: {exc}"
+
+        # 2. Secondary: Neuphonic NeuTTS-Air (Apache 2.0 GGUF zero-shot cloning on CPU)
+        if self.preferred_engine in ("auto", "neutts", "neutts-air"):
+            try:
+                from neutts import NeuTTS  # type: ignore
+
+                gguf = os.environ.get("VORTEX_NEUTTS_GGUF", "neuphonic/neutts-air-q4-gguf")
+                tts = NeuTTS.from_pretrained(gguf, device="cpu", backend="llama")
+                self._model = tts
+                self.sample_rate = 24000
+                self.engine_name = "neutts-air"
+                self.last_error = ""
+                return
+            except Exception as exc:
+                self.last_error = f"{self.last_error}; neutts unavailable: {exc}".strip("; ")
+
+        # 3. Graceful fallback: espeak-ng or bundled Sheldon reference sample
+        self.engine_name = "espeak-ng" if shutil.which("espeak-ng") else "reference-sample"
+
+    def set_reference(self, new_ref: Path) -> dict[str, object]:
+        with self._lock:
+            self.ref_wav = new_ref
+            self._load_engine()
+            return self.health()
+
+    def health(self) -> dict[str, object]:
+        return {
+            "ok": True,
+            "engine": self.engine_name,
+            "voice_name": "Sheldon (Quirky, Clever, Enthusiastic)",
+            "ref_wav": str(self.ref_wav),
+            "ref_exists": self.ref_wav.is_file(),
+            "sample_rate": self.sample_rate,
+            "neural_cloning_active": self.engine_name in ("pocket-tts", "neutts-air"),
+            "note": self.last_error or "Real-time CPU zero-shot voice cloning ready (~200ms TTFA).",
+        }
+
+    def synthesize_wav(self, text: str) -> tuple[bytes, float]:
+        clean = " ".join(str(text or "").strip().split())
+        if not clean:
+            clean = "Standing by."
+        t0 = time.perf_counter()
+        with self._lock:
+            if self.engine_name == "pocket-tts" and self._model is not None and self._voice_state is not None:
+                audio = self._model.generate_audio(self._voice_state, clean)
+                wav_bytes = _pcm_float_to_wav_bytes(audio, self.sample_rate)
+                return wav_bytes, round((time.perf_counter() - t0) * 1000.0, 1)
+
+            if self.engine_name == "neutts-air" and self._model is not None and self.ref_wav.is_file():
+                audio = self._model.synthesize(text=clean, voice_samples=[str(self.ref_wav)], language="en")
+                wav_bytes = _pcm_float_to_wav_bytes(audio, self.sample_rate)
+                return wav_bytes, round((time.perf_counter() - t0) * 1000.0, 1)
+
+            if shutil.which("espeak-ng"):
+                proc = subprocess.run(
+                    ["espeak-ng", "--stdout", "-s", "178", "-p", "58", clean],
+                    capture_output=True,
+                    check=False,
+                )
+                if proc.returncode == 0 and proc.stdout:
+                    return proc.stdout, round((time.perf_counter() - t0) * 1000.0, 1)
+
+            if self.ref_wav.is_file():
+                return self.ref_wav.read_bytes(), round((time.perf_counter() - t0) * 1000.0, 1)
+
+            # Minimal 0.25s silence WAV fallback
+            return _pcm_float_to_wav_bytes([0.0] * 6000, 24000), 1.0
+
+
+def build_handler(cloner: RealTimeVoiceCloner):
+    class VoiceHandler(BaseHTTPRequestHandler):
+        def _cors(self) -> None:
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self._cors()
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            if self.path.startswith("/health"):
+                payload = json.dumps(cloner.health()).encode("utf-8")
+                self.send_response(200)
+                self._cors()
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            self.send_response(404)
+            self._cors()
+            self.end_headers()
+
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            raw = self.rfile.read(min(length, 65536)) if length > 0 else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except json.JSONDecodeError:
+                body = {}
+
+            if self.path.startswith("/speak"):
+                text = str(body.get("text", "")).strip()
+                play_local = bool(body.get("play", False))
+                wav_bytes, elapsed_ms = cloner.synthesize_wav(text)
+                if play_local:
+                    play_wav_bytes_local(wav_bytes)
+                self.send_response(200)
+                self._cors()
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("X-Axis-Voice-Engine", cloner.engine_name)
+                self.send_header("X-Axis-Synth-Ms", str(elapsed_ms))
+                self.send_header("Content-Length", str(len(wav_bytes)))
+                self.end_headers()
+                self.wfile.write(wav_bytes)
+                return
+
+            if self.path.startswith("/set-voice"):
+                ref_path = Path(str(body.get("ref_wav", "")).strip())
+                if not ref_path.is_file():
+                    err = json.dumps({"ok": False, "error": f"Reference file not found: {ref_path}"}).encode("utf-8")
+                    self.send_response(400)
+                    self._cors()
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(err)
+                    return
+                status = cloner.set_reference(ref_path)
+                payload = json.dumps(status).encode("utf-8")
+                self.send_response(200)
+                self._cors()
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+
+            self.send_response(404)
+            self._cors()
+            self.end_headers()
+
+        def log_message(self, fmt: str, *args) -> None:
+            pass
+
+    return VoiceHandler
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="vortex-axis-voice", description="VortexOS Axis Real-Time Voice Cloning Daemon")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--ref", default=str(resolve_default_ref()), help="Path to Sheldon reference WAV")
+    parser.add_argument("--engine", default="auto", choices=["auto", "pocket-tts", "neutts-air"])
+    parser.add_argument("--say", default="", help="Synthesize one line and play immediately, then exit")
+    parser.add_argument("--out", default="", help="Optional output WAV path when using --say")
+    args = parser.parse_args(argv)
+
+    cloner = RealTimeVoiceCloner(Path(args.ref), preferred_engine=args.engine)
+    if args.say:
+        wav_bytes, ms = cloner.synthesize_wav(args.say)
+        if args.out:
+            Path(args.out).write_bytes(wav_bytes)
+            print(f"[vortex-axis-voice] engine={cloner.engine_name} wrote {len(wav_bytes)}B in {ms}ms -> {args.out}")
+        else:
+            play_wav_bytes_local(wav_bytes)
+            print(f"[vortex-axis-voice] engine={cloner.engine_name} synthesized in {ms}ms")
+        return 0
+
+    server = ThreadingHTTPServer((args.host, args.port), build_handler(cloner))
+    print(f"[vortex-axis-voice] listening on http://{args.host}:{args.port} | engine={cloner.engine_name} | ref={cloner.ref_wav}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

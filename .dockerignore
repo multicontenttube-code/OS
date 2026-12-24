@@ -1,0 +1,13 @@
+# Exclude local dev artifacts, Windows bytecode, backups, and browser preview from bootc Linux image
+.git/
+.github/
+backups/
+design/
+tests/
+VortexOS Console.html
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache/
+.vscode/

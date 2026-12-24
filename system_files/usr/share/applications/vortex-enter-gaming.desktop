@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Enter VortexOS Gaming Mode
+Comment=Switch to full-screen Gamescope console mode (scx_lavd performance)
+Exec=/usr/bin/vortex-mode gaming --switch-session
+Icon=applications-games
+Terminal=false
+Type=Application
+Categories=Game;System;

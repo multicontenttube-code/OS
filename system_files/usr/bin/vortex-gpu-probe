@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""vortex-gpu-probe — Boot-time universal GPU/iGPU detector & Intel i915/xe switcher."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/vortexos")
+from vortex_core.gpu import (  # noqa: E402
+    apply_waydroid_gpu_props,
+    build_gpu_profile,
+    discover_gpus,
+    switch_intel_driver,
+    write_gpu_profile,
+)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="vortex-gpu-probe",
+        description="Auto-detect Intel/AMD/NVIDIA/Hybrid GPUs and configure VortexOS graphics stack.",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("/run/vortexos"),
+        help="Directory for gpu-profile.json and gpu-profile.env.",
+    )
+    parser.add_argument(
+        "--intel-driver",
+        choices=("i915", "xe"),
+        help="Switch an Intel Gen12 Iris Xe GPU between 'i915' (stable) and 'xe' (modern) drivers.",
+    )
+    parser.add_argument("--dry-run", action="store_true", help="Do not modify files or kargs.")
+    parser.add_argument("--json", action="store_true", help="Print detected GPU profile as JSON.")
+    args = parser.parse_args(argv)
+
+    devices = discover_gpus()
+    profile = build_gpu_profile(devices)
+
+    if args.intel_driver:
+        if not profile.intel_pci_device_id:
+            print("Error: No switchable Intel GPU detected on this system.", file=sys.stderr)
+            return 1
+        rc, output, cmd = switch_intel_driver(
+            args.intel_driver,
+            profile.intel_pci_device_id,
+            dry_run=args.dry_run,
+        )
+        print(f"[VortexOS GPU] Driver switch command: {' '.join(cmd)}")
+        if output:
+            print(output)
+        if rc == 0 and not args.dry_run:
+            print(f"Switched Intel driver target to '{args.intel_driver}'. Reboot to apply.")
+        return rc
+
+    if not args.dry_run:
+        write_gpu_profile(profile, out_dir=args.out_dir)
+        apply_waydroid_gpu_props(profile)
+
+    if args.json:
+        print(json.dumps(profile.to_dict(), indent=2))
+    else:
+        primary = profile.primary_gpu.name if profile.primary_gpu else "None"
+        print(f"[VortexOS GPU] Topology: {profile.topology}")
+        print(f"  Primary GPU:  {primary}")
+        if profile.secondary_gpu:
+            print(f"  Secondary GPU:{profile.secondary_gpu.name}")
+        print(f"  Waydroid 3D:  {profile.waydroid_gpu_mode}")
+        print(f"  Auto FSR:     {'enabled' if profile.recommend_fsr else 'optional'}")
+        for note in profile.notes:
+            print(f"  Note: {note}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

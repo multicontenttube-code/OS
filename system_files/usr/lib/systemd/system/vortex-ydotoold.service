@@ -1,0 +1,16 @@
+[Unit]
+Description=VortexOS Wayland Input Daemon (ydotoold for Axis Hands)
+Documentation=man:ydotoold(8)
+After=systemd-udevd.service
+
+[Service]
+Type=simple
+Group=input
+RuntimeDirectory=ydotoold
+RuntimeDirectoryMode=0770
+ExecStart=/usr/bin/ydotoold --socket-path=/run/ydotoold/socket --socket-perm=0660
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

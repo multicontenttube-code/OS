@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=VortexOS Cyberpunk Indigo
+Description=High-contrast obsidian and electric-indigo glassmorphic boot splash for VortexOS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/vortexos
+ScriptFile=/usr/share/plymouth/themes/vortexos/vortexos.script

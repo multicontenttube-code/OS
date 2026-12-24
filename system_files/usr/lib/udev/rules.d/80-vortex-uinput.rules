@@ -1,0 +1,2 @@
+# Allow input-group Wayland automation daemon (ydotoold / Axis Hands) safe access to /dev/uinput
+KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"

@@ -1,0 +1,13 @@
+[Unit]
+Description=VortexOS Power-Aware Boot Mode Selector (AC -> Gaming, Battery -> Energy Save)
+After=vortex-gpu-probe.service tuned.service
+Wants=vortex-gpu-probe.service tuned.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-mode auto
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

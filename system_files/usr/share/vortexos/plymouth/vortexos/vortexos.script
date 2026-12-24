@@ -1,0 +1,28 @@
+// VortexOS 2.0 ("Aether Tactile") Plymouth Boot Splash Script
+// Deep Obsidian (#030407 -> #080B14) + Warm Alabaster (#F5F6FA) + Liquid Cobalt (#5E8BFF)
+Window.SetBackgroundTopColor(0.012, 0.016, 0.027);
+Window.SetBackgroundBottomColor(0.031, 0.043, 0.078);
+
+title_image = Image.Text("V O R T E X   O S", 0.961, 0.965, 0.980, 1.0, "Inter Bold 28");
+sub_image = Image.Text("WINDOWS  ·  LINUX  ·  ANDROID", 0.369, 0.545, 1.0, 0.95, "Inter SemiBold 11");
+ver_image = Image.Text("AETHER TACTILE  ·  BOOTC", 0.604, 0.635, 0.722, 0.75, "Inter 9");
+
+title_sprite = Sprite(title_image);
+title_sprite.SetX(Window.GetWidth() / 2 - title_image.GetWidth() / 2);
+title_sprite.SetY(Window.GetHeight() / 2 - 44);
+
+sub_sprite = Sprite(sub_image);
+sub_sprite.SetX(Window.GetWidth() / 2 - sub_image.GetWidth() / 2);
+sub_sprite.SetY(Window.GetHeight() / 2 + 8);
+
+ver_sprite = Sprite(ver_image);
+ver_sprite.SetX(Window.GetWidth() / 2 - ver_image.GetWidth() / 2);
+ver_sprite.SetY(Window.GetHeight() / 2 + 38);
+
+progress = 0;
+fun refresh_callback() {
+    progress += 0.045;
+    alpha = 0.62 + 0.38 * Math.Sin(progress);
+    sub_sprite.SetOpacity(alpha);
+}
+Plymouth.SetRefreshFunction(refresh_callback);

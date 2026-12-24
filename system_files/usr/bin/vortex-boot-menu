@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""vortex-boot-menu — Auto-configure Fedora Atomic GRUB2 OS picker for dual-boot vs single-boot."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+sys.path.insert(0, "/usr/lib/vortexos")
+from vortex_core.runners import configure_boot_menu  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="vortex-boot-menu",
+        description="Configure GRUB2 startup OS picker (auto=5s on dual-boot & hidden on single-boot, show, hide).",
+    )
+    parser.add_argument("action", choices=["apply", "status"], default="apply", nargs="?")
+    parser.add_argument("policy", choices=["auto", "show", "hide"], default="auto", nargs="?")
+    parser.add_argument("--timeout", type=int, default=5, help="Countdown seconds when menu is visible.")
+    parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying GRUB.")
+    args = parser.parse_args(argv)
+
+    dry = args.dry_run or (args.action == "status")
+    rc, msg, _ = configure_boot_menu(args.policy, timeout_seconds=args.timeout, dry_run=dry)
+    stream = sys.stdout if rc == 0 else sys.stderr
+    print(f"[VortexOS Boot Menu] {msg}", file=stream)
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

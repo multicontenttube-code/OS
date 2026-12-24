@@ -1,0 +1,7 @@
+[Unit]
+Description=VortexOS Power-State Event Sync (triggered by udev AC/battery change)
+After=vortex-power-boot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-mode auto --from-power-event

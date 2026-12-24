@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1440" width="2560" height="1440">
+  <defs>
+    <radialGradient id="bgAura1" cx="78%" cy="16%" r="58%">
+      <stop offset="0%" stop-color="#7B6CFF" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#3B2E99" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#05060C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bgAura2" cx="22%" cy="84%" r="52%">
+      <stop offset="0%" stop-color="#4FA8FF" stop-opacity="0.24"/>
+      <stop offset="50%" stop-color="#1A3A6E" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#05060C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A79BFF" stop-opacity="0.40"/>
+      <stop offset="48%" stop-color="#7B6CFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#05060C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A79BFF" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#4FA8FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#3FCFA0" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="horizonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#141838" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#161A3E" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#05060C" stop-opacity="0.98"/>
+    </linearGradient>
+    <pattern id="microGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.055"/>
+    </pattern>
+  </defs>
+
+  <rect width="2560" height="1440" fill="#05060C"/>
+  <rect width="2560" height="1440" fill="url(#microGrid)"/>
+  <rect width="2560" height="1440" fill="url(#bgAura1)"/>
+  <rect width="2560" height="1440" fill="url(#bgAura2)"/>
+
+  <!-- Atmospheric orbital architecture -->
+  <circle cx="1520" cy="620" r="520" fill="url(#coreGlow)"/>
+  <g transform="translate(1520,620)" fill="none">
+    <circle r="390" stroke="url(#ringGrad)" stroke-width="2" opacity="0.55"/>
+    <circle r="290" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1.2" stroke-dasharray="6 14"/>
+    <ellipse rx="680" ry="155" stroke="url(#ringGrad)" stroke-width="2.5" transform="rotate(-17)" opacity="0.7"/>
+    <ellipse rx="510" ry="110" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.2" transform="rotate(-17)"/>
+    <ellipse rx="840" ry="220" stroke="#4FA8FF" stroke-opacity="0.15" stroke-width="1" transform="rotate(11)"/>
+  </g>
+
+  <!-- Subtle architectural horizon plane -->
+  <rect y="940" width="2560" height="500" fill="url(#horizonGrad)"/>
+  <line x1="0" y1="940" x2="2560" y2="940" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1"/>
+</svg>

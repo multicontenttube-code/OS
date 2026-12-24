@@ -1,0 +1,1016 @@
+/* VortexOS 2.0 Interactive Linux VFS & Bash Shell Engine for Konsole
+ * Supports 55+ real Linux commands: ls (-a/-l/-la/-lh), cd, pwd, mkdir (-p), rmdir, touch,
+ * cp (-r), mv, rm (-r/-rf), cat, head, tail, grep (-i/-n/-v), wc, sort, uniq, cut, sed,
+ * echo, printf, tee, tree, find, stat, file, du, df, chmod, chown, ln, wl-copy, wl-paste,
+ * uname, whoami, id, hostname, hostnamectl, uptime, date, env, export, which, history,
+ * ps, top/htop, free, lscpu, lspci, lsblk, zramctl, dmesg, journalctl, sudo, systemctl,
+ * tuned-adm, scxctl, bootc, rpm-ostree, ostree, flatpak, dnf, efibootmgr, grub2-editenv,
+ * wpctl, bluetoothctl, firewall-cmd, ip, ping, nmcli, waydroid, neofetch/fastfetch,
+ * and all VortexOS native tools (vortex-gpu-probe, vortex-mode, vortex-boot-menu, etc.).
+ * Features pipes (|), redirection (>, >>), chaining (&&, ;), quotes, ~ expansion,
+ * command history (Up/Down), Tab completion, and live sync with VortexOS Files & Settings!
+ */
+(function (global) {
+  function nowStamp() {
+    const d = new Date();
+    const mon = d.toLocaleString('en-US', { month: 'short' });
+    const day = String(d.getDate()).padStart(2, ' ');
+    const hm = d.toTimeString().slice(0, 5);
+    return `${mon} ${day} ${hm}`;
+  }
+
+  function mkDir(children = {}, mode = 'drwxr-xr-x', owner = 'gamer') {
+    return { type: 'dir', mode, owner, mtime: nowStamp(), children };
+  }
+
+  function mkFile(content = '', mode = '-rw-r--r--', owner = 'gamer') {
+    return { type: 'file', mode, owner, mtime: nowStamp(), content: String(content) };
+  }
+
+  function createInitialFS(state) {
+    const gamesChildren = {};
+    const appsChildren = {};
+    const dlChildren = {};
+    (state.dropinFiles?.Games || []).forEach(f => {
+      gamesChildren[f[0]] = mkFile(`# Binary/Package: ${f[0]}\n# Runtime: ${f[1]}\n`, f[0].endsWith('.AppImage') ? '-rwxr-xr-x' : '-rw-r--r--');
+    });
+    (state.dropinFiles?.Apps || []).forEach(f => {
+      appsChildren[f[0]] = mkFile(`# Application: ${f[0]}\n# Runtime: ${f[1]}\n`, f[0].endsWith('.AppImage') ? '-rwxr-xr-x' : '-rw-r--r--');
+    });
+    (state.dropinFiles?.Downloads || []).forEach(f => {
+      dlChildren[f[0]] = mkFile(`# Archive/Image: ${f[0]}\n`, '-rw-r--r--');
+    });
+    gamesChildren['VortexPrefixes'] = mkDir({
+      'hades-ii': mkDir({ 'drive_c': mkDir({ 'users': mkDir() }) }),
+      'photoshop-portable': mkDir({ 'drive_c': mkDir() })
+    });
+
+    return mkDir({
+      home: mkDir({
+        gamer: mkDir({
+          '.bashrc': mkFile('# ~/.bashrc — VortexOS 2.0 Aether\nexport EDITOR=nano\nexport PROTON_USE_NTSYNC=1\nalias ll="ls -la"\n'),
+          '.profile': mkFile('# ~/.profile\nexport PATH="$HOME/.local/bin:/usr/bin:$PATH"\n'),
+          '.bash_history': mkFile('vortex-gpu-probe\nvortex-mode status\nls -la ~/Games\n'),
+          '.config': mkDir({
+            vortexos: mkDir({
+              'boot-policy.json': mkFile(JSON.stringify({ menu_policy: state.bootMenuPolicy || 'auto' }, null, 2) + '\n'),
+              'game-profiles.json': mkFile(JSON.stringify(state.gameProfiles || {}, null, 2) + '\n'),
+              'mimeapps.list': mkFile('[Default Applications]\napplication/x-ms-dos-executable=vortex-windows-run.desktop\napplication/vnd.android.package-archive=vortex-android-apk.desktop\n')
+            })
+          }),
+          Desktop: mkDir({
+            'README.txt': mkFile('Welcome to VortexOS 2.0 (Aether Tactile)!\nDrop any .exe, .msi, .AppImage, or .apk into ~/Desktop, ~/Games, or ~/Apps to run directly.\n')
+          }),
+          Documents: mkDir({
+            'notes.txt': mkFile('Intel Iris Xe 80 EU · Mesa ANV Vulkan\nUse F1 in Gaming Mode for per-game profiles & open Vulkan upscaling.\n')
+          }),
+          Games: mkDir(gamesChildren),
+          Apps: mkDir(appsChildren),
+          Downloads: mkDir(dlChildren)
+        })
+      }, 'drwxr-xr-x', 'root'),
+      etc: mkDir({
+        'os-release': mkFile('NAME="VortexOS"\nVERSION="2.0 (Aether Tactile)"\nID=vortexos\nID_LIKE=fedora\nVARIANT_ID=open\nPRETTY_NAME="VortexOS 2.0 (open)"\n', '-rw-r--r--', 'root'),
+        'hostname': mkFile('vortexos\n', '-rw-r--r--', 'root'),
+        vortexos: mkDir({
+          'config.toml': mkFile('[os]\nname = "VortexOS"\n\n[modes]\nboot_policy = "power-aware"\n\n[gaming]\ncompositor = "gamescope"\nproton_ntsync = true\n\n[boot]\nmenu_policy = "auto"\ntimeout_seconds = 5\n', '-rw-r--r--', 'root'),
+          'variant': mkFile('open\n', '-rw-r--r--', 'root')
+        }, 'drwxr-xr-x', 'root'),
+        sddm: mkDir({}, 'drwxr-xr-x', 'root'),
+        'sddm.conf.d': mkDir({
+          '10-vortexos-base.conf': mkFile('[Theme]\nCurrent=vortexos\n[General]\nDisplayServer=wayland\n', '-rw-r--r--', 'root'),
+          '20-vortexos-autologin.conf': mkFile('[Autologin]\nUser=gamer\nRelogin=false\n', '-rw-r--r--', 'root')
+        }, 'drwxr-xr-x', 'root')
+      }, 'drwxr-xr-x', 'root'),
+      boot: mkDir({
+        grub2: mkDir({
+          'user.cfg': mkFile('# Auto-generated by vortex-boot-menu\nset menu_color_normal=light-gray/black\nset menu_color_highlight=white/blue\nset timeout=5\n', '-rw-r--r--', 'root'),
+          'grubenv': mkFile('menu_auto_hide=0\ntimeout=5\n', '-rw-r--r--', 'root')
+        }, 'drwxr-xr-x', 'root')
+      }, 'drwxr-xr-x', 'root'),
+      usr: mkDir({
+        bin: mkDir({
+          'vortex-gpu-probe': mkFile('#!/usr/bin/env python3\n', '-rwxr-xr-x', 'root'),
+          'vortex-mode': mkFile('#!/usr/bin/env python3\n', '-rwxr-xr-x', 'root'),
+          'vortex-boot-menu': mkFile('#!/usr/bin/env python3\n', '-rwxr-xr-x', 'root'),
+          'vortex-windows-run': mkFile('#!/usr/bin/env python3\n', '-rwxr-xr-x', 'root'),
+          'vortex-android-setup': mkFile('#!/usr/bin/env bash\n', '-rwxr-xr-x', 'root'),
+          'vortex-reboot-windows': mkFile('#!/usr/bin/env python3\n', '-rwxr-xr-x', 'root'),
+          'vortex-launcher': mkFile('#!/usr/bin/env python3\n', '-rwxr-xr-x', 'root')
+        }, 'drwxr-xr-x', 'root')
+      }, 'drwxr-xr-x', 'root'),
+      proc: mkDir({
+        meminfo: mkFile('MemTotal:       16384000 kB\nMemFree:         6240000 kB\nMemAvailable:   11140000 kB\nSwapTotal:       8192000 kB\nSwapFree:        7840000 kB\n', '-r--r--r--', 'root'),
+        version: mkFile('Linux version 7.1.8-ogc.fc42.x86_64 (vortexos@bootc) #1 SMP PREEMPT_DYNAMIC\n', '-r--r--r--', 'root')
+      }, 'dr-xr-xr-x', 'root'),
+      var: mkDir({
+        log: mkDir({
+          'vortexos.log': mkFile('[00:01.12] vortex-gpu-probe: Intel Iris Xe 80 EU (i915 / Mesa ANV)\n[00:01.44] scx_loader: started scx_lavd\n[00:01.82] waydroid0: firewalld trusted zone active\n', '-rw-r--r--', 'root')
+        }, 'drwxr-xr-x', 'root')
+      }, 'drwxr-xr-x', 'root'),
+      tmp: mkDir({}, 'drwxrwxrwt', 'root')
+    }, 'drwxr-xr-x', 'root');
+  }
+
+  class VortexShell {
+    constructor(api) {
+      this.api = api; // { state, notify, transitionToMode, setIntelDriver, toggleWaydroid, selectAudioSink, toggleBtDevice, openSwitchOs, lockScreenNow, startPowerCycle, syncDropinFromFs, appIcons }
+      this.user = (api.state.userUsername || api.state.lockUser || 'gamer').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'gamer';
+      this.homeDir = '/home/' + this.user;
+      this.fs = createInitialFS(api.state);
+      if (this.user !== 'gamer' && this.fs.children.home?.children?.gamer) {
+        this.fs.children.home.children[this.user] = this.fs.children.home.children.gamer;
+        delete this.fs.children.home.children.gamer;
+      }
+      this.cwd = this.homeDir;
+      this.prevCwd = this.homeDir;
+      this.env = {
+        USER: this.user,
+        HOME: this.homeDir,
+        SHELL: '/bin/bash',
+        PATH: '/usr/local/bin:/usr/bin:/bin',
+        TERM: 'xterm-256color',
+        XDG_SESSION_TYPE: 'wayland',
+        LIBVA_DRIVER_NAME: 'iHD',
+        PROTON_USE_NTSYNC: '1',
+        PWD: this.homeDir
+      };
+      this.history = ['vortex-gpu-probe', 'vortex-mode status'];
+      this.clipboard = '';
+      this.services = {
+        'tuned.service': 'active (running)',
+        'thermald.service': 'active (running)',
+        'firewalld.service': 'active (running)',
+        'scx_loader.service': 'active (running)',
+        'waydroid-container.service': 'active (running)',
+        'vortex-gpu-probe.service': 'active (exited)',
+        'sddm.service': 'active (running)',
+        'NetworkManager.service': 'active (running)'
+      };
+    }
+
+    setUser(nextUser) {
+      const clean = String(nextUser || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').replace(/^[^a-z]+/, '').slice(0, 32) || 'gamer';
+      const oldUser = this.user;
+      const oldHome = this.homeDir;
+      const newHome = '/home/' + clean;
+      if (clean !== oldUser) {
+        const homeParent = this.fs.children.home;
+        if (homeParent && homeParent.children[oldUser] && !homeParent.children[clean]) {
+          homeParent.children[clean] = homeParent.children[oldUser];
+          delete homeParent.children[oldUser];
+        } else if (homeParent && !homeParent.children[clean]) {
+          homeParent.children[clean] = mkDir({ Desktop: mkDir(), Documents: mkDir(), Games: mkDir(), Apps: mkDir(), Downloads: mkDir() }, 'drwxr-xr-x', clean);
+        }
+        const reown = (node) => {
+          if (!node) return;
+          if (node.owner === oldUser) node.owner = clean;
+          if (node.type === 'dir' && node.children) Object.values(node.children).forEach(reown);
+        };
+        reown(homeParent?.children?.[clean]);
+        const sddmFile = this.getNode('/etc/sddm.conf.d/20-vortexos-autologin.conf');
+        if (sddmFile && sddmFile.type === 'file') {
+          sddmFile.content = `[Autologin]\nUser=${clean}\nRelogin=false\n`;
+        }
+        if (this.cwd === oldHome || this.cwd.startsWith(oldHome + '/')) {
+          this.cwd = newHome + this.cwd.slice(oldHome.length);
+        }
+        if (this.prevCwd === oldHome || this.prevCwd.startsWith(oldHome + '/')) {
+          this.prevCwd = newHome + this.prevCwd.slice(oldHome.length);
+        }
+        this.user = clean;
+        this.homeDir = newHome;
+        this.env.USER = clean;
+        this.env.HOME = newHome;
+        this.env.PWD = this.cwd;
+        this.syncDropinFolders();
+      }
+    }
+
+    promptPath() {
+      if (this.cwd === this.homeDir) return '~';
+      if (this.cwd.startsWith(this.homeDir + '/')) return '~/' + this.cwd.slice(this.homeDir.length + 1);
+      return this.cwd;
+    }
+
+    resolvePath(raw = '.') {
+      let p = String(raw || '.').trim();
+      if (p === '~' || p.startsWith('~/')) p = this.homeDir + p.slice(1);
+      else if (p === '-') p = this.prevCwd;
+      if (!p.startsWith('/')) p = (this.cwd === '/' ? '' : this.cwd) + '/' + p;
+      const parts = [];
+      for (const seg of p.split('/')) {
+        if (!seg || seg === '.') continue;
+        if (seg === '..') parts.pop();
+        else parts.push(seg);
+      }
+      return '/' + parts.join('/');
+    }
+
+    getNode(absPath) {
+      if (absPath === '/') return this.fs;
+      let cur = this.fs;
+      for (const seg of absPath.split('/').filter(Boolean)) {
+        if (!cur || cur.type !== 'dir' || !cur.children[seg]) return null;
+        cur = cur.children[seg];
+      }
+      return cur;
+    }
+
+    getParentAndName(absPath) {
+      const parts = absPath.split('/').filter(Boolean);
+      const name = parts.pop();
+      const parentPath = '/' + parts.join('/');
+      return { parent: this.getNode(parentPath), parentPath, name };
+    }
+
+    cloneNode(node) {
+      if (node.type === 'file') return { ...node, mtime: nowStamp() };
+      const children = {};
+      for (const [k, v] of Object.entries(node.children)) children[k] = this.cloneNode(v);
+      return { ...node, mtime: nowStamp(), children };
+    }
+
+    syncDropinFolders() {
+      const s = this.api.state;
+      const icons = this.api.appIcons;
+      for (const folder of ['Desktop', 'Games', 'Apps', 'Downloads']) {
+        const dir = this.getNode(this.homeDir + '/' + folder);
+        if (!dir || dir.type !== 'dir') continue;
+        const rows = [];
+        for (const [name, node] of Object.entries(dir.children)) {
+          if (name.startsWith('.')) continue;
+          const low = name.toLowerCase();
+          if (node.type === 'dir') {
+            rows.push([name, 'Folder · Linux Btrfs', icons.folder, 'Linux']);
+          } else if (low.endsWith('.exe')) {
+            rows.push([name, 'Drop-In .exe · Proton + ntsync', folder === 'Apps' ? icons.settings : icons.steam, 'Windows']);
+          } else if (low.endsWith('.msi')) {
+            rows.push([name, 'Drop-In .msi · Proton Installer', icons.settings, 'Windows']);
+          } else if (low.endsWith('.apk') || low.endsWith('.xapk')) {
+            rows.push([name, 'Drop-In Android · Waydroid 3D', icons.android, 'Android']);
+          } else if (low.endsWith('.appimage')) {
+            rows.push([name, 'Drop-In AppImage · Native Linux', icons.games, 'Linux']);
+          } else {
+            rows.push([name, 'File · ' + (node.content?.length || 0) + ' B', icons.files, 'Linux']);
+          }
+        }
+        s.dropinFiles[folder] = rows;
+      }
+      if (this.api.renderDesktopIcons) this.api.renderDesktopIcons();
+      if (this.api.refreshFilesIfOpen) this.api.refreshFilesIfOpen();
+    }
+
+    tokenize(str) {
+      const tokens = [];
+      let cur = '', quote = null, esc = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (esc) { cur += ch; esc = false; continue; }
+        if (ch === '\\' && quote !== "'") { esc = true; continue; }
+        if (quote) {
+          if (ch === quote) quote = null;
+          else cur += ch;
+          continue;
+        }
+        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (/\s/.test(ch)) {
+          if (cur.length) { tokens.push(cur); cur = ''; }
+          continue;
+        }
+        if (ch === '>' && str[i + 1] === '>') {
+          if (cur.length) { tokens.push(cur); cur = ''; }
+          tokens.push('>>'); i++; continue;
+        }
+        if (ch === '>' || ch === '|') {
+          if (cur.length) { tokens.push(cur); cur = ''; }
+          tokens.push(ch); continue;
+        }
+        cur += ch;
+      }
+      if (cur.length) tokens.push(cur);
+      return tokens.map(t => t.replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (_, v) => this.env[v] ?? ''));
+    }
+
+    splitChains(line) {
+      const out = [];
+      let buf = '', quote = null;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quote) { buf += ch; if (ch === quote) quote = null; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; buf += ch; continue; }
+        if (ch === '&' && line[i + 1] === '&') {
+          out.push({ cmd: buf.trim(), op: '&&' }); buf = ''; i++; continue;
+        }
+        if (ch === ';') {
+          out.push({ cmd: buf.trim(), op: ';' }); buf = ''; continue;
+        }
+        buf += ch;
+      }
+      if (buf.trim()) out.push({ cmd: buf.trim(), op: null });
+      return out;
+    }
+
+    complete(input) {
+      const parts = input.split(/\s+/);
+      const last = parts[parts.length - 1] || '';
+      if (parts.length <= 1) {
+        const cmds = this.allCommandNames();
+        const hits = cmds.filter(c => c.startsWith(last));
+        if (hits.length === 1) return hits[0] + ' ';
+        return input;
+      }
+      const dirPart = last.includes('/') ? last.slice(0, last.lastIndexOf('/') + 1) : '';
+      const basePart = last.includes('/') ? last.slice(last.lastIndexOf('/') + 1) : last;
+      const targetDir = this.getNode(this.resolvePath(dirPart || '.'));
+      if (!targetDir || targetDir.type !== 'dir') return input;
+      const matches = Object.keys(targetDir.children).filter(k => k.startsWith(basePart));
+      if (matches.length === 1) {
+        const suffix = targetDir.children[matches[0]].type === 'dir' ? '/' : '';
+        parts[parts.length - 1] = dirPart + matches[0] + suffix;
+        return parts.join(' ');
+      }
+      return input;
+    }
+
+    allCommandNames() {
+      return [
+        'help','clear','ls','ll','la','cd','pwd','mkdir','rmdir','touch','cp','mv','rm','ln',
+        'cat','head','tail','grep','wc','sort','uniq','cut','sed','echo','printf','tee','tree',
+        'find','stat','file','du','df','chmod','chown','nano','wl-copy','wl-paste','xclip',
+        'uname','whoami','id','hostname','hostnamectl','uptime','date','env','export','which',
+        'history','ps','top','htop','free','lscpu','lspci','lsblk','zramctl','dmesg','journalctl',
+        'sudo','systemctl','tuned-adm','scxctl','bootc','rpm-ostree','ostree','flatpak','dnf',
+        'efibootmgr','grub2-editenv','wpctl','bluetoothctl','firewall-cmd','ip','ping','nmcli',
+        'waydroid','neofetch','fastfetch','reboot','poweroff','exit',
+        'vortex-gpu-probe','vortex-mode','vortex-boot-menu','vortex-windows-run',
+        'vortex-android-setup','vortex-reboot-windows'
+      ];
+    }
+
+    exec(rawLine) {
+      const line = String(rawLine || '').trim();
+      if (!line) return { output: '', clear: false, exit: false };
+      if (this.history[this.history.length - 1] !== line) this.history.push(line);
+
+      const segments = this.splitChains(line);
+      const outputs = [];
+      let clear = false, exit = false, lastRc = 0;
+
+      for (const seg of segments) {
+        if (!seg.cmd) continue;
+        const res = this._execPipeline(seg.cmd);
+        if (res.clear) { clear = true; outputs.length = 0; }
+        if (res.exit) exit = true;
+        if (res.output) outputs.push(res.output);
+        lastRc = res.rc;
+        if (seg.op === '&&' && lastRc !== 0) break;
+      }
+      return { output: outputs.join('\n'), clear, exit, rc: lastRc };
+    }
+
+    _execPipeline(cmdStr) {
+      const tokens = this.tokenize(cmdStr);
+      if (!tokens.length) return { output: '', rc: 0 };
+
+      // Split by |
+      const stages = [];
+      let cur = [];
+      for (const t of tokens) {
+        if (t === '|') { stages.push(cur); cur = []; }
+        else cur.push(t);
+      }
+      if (cur.length) stages.push(cur);
+
+      let stdin = '', clear = false, exit = false, rc = 0;
+      for (const stage of stages) {
+        // Handle > or >> redirection at end of stage
+        let redirOp = null, redirTarget = null;
+        const clean = [];
+        for (let i = 0; i < stage.length; i++) {
+          if ((stage[i] === '>' || stage[i] === '>>') && stage[i + 1]) {
+            redirOp = stage[i]; redirTarget = stage[i + 1]; i++;
+          } else {
+            clean.push(stage[i]);
+          }
+        }
+        const isPiped = (stages.length > 1 && stage !== stages[stages.length - 1]) || Boolean(redirOp);
+        const r = this._execSingle(clean, stdin, isPiped);
+        rc = r.rc ?? 0;
+        if (r.clear) clear = true;
+        if (r.exit) exit = true;
+        if (redirOp && redirTarget) {
+          const abs = this.resolvePath(redirTarget);
+          const { parent, name } = this.getParentAndName(abs);
+          if (!parent || parent.type !== 'dir') {
+            return { output: `bash: ${redirTarget}: No such file or directory`, rc: 1 };
+          }
+          const prev = (redirOp === '>>' && parent.children[name]?.type === 'file') ? parent.children[name].content : '';
+          parent.children[name] = mkFile(prev + r.output + (r.output && !r.output.endsWith('\n') ? '\n' : ''));
+          this.syncDropinFolders();
+          stdin = '';
+        } else {
+          stdin = r.output;
+        }
+      }
+      return { output: stdin, clear, exit, rc };
+    }
+
+    _execSingle(tokens, stdin = '', isPiped = false) {
+      if (!tokens.length) return { output: '', rc: 0 };
+      let cmd = tokens[0];
+      let args = tokens.slice(1);
+      let isSudo = false;
+
+      if (cmd === 'sudo') {
+        isSudo = true;
+        while (args[0] && args[0].startsWith('-')) args.shift();
+        if (!args.length) return { output: 'usage: sudo <command> [args...]', rc: 1 };
+        cmd = args[0];
+        args = args.slice(1);
+      }
+      if (cmd === 'll') { cmd = 'ls'; args = ['-la', ...args]; }
+      if (cmd === 'la') { cmd = 'ls'; args = ['-a', ...args]; }
+
+      const st = this.api.state;
+      const flags = new Set();
+      const pos = [];
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a.startsWith('--')) flags.add(a);
+        else if (a.startsWith('-') && a.length > 1 && !/^-\d+$/.test(a)) {
+          for (const ch of a.slice(1)) flags.add('-' + ch);
+        } else {
+          pos.push(a);
+        }
+      }
+
+      switch (cmd) {
+        case 'clear':
+          return { output: '', clear: true, rc: 0 };
+        case 'exit':
+          return { output: 'logout', exit: true, rc: 0 };
+        case 'help':
+          return {
+            rc: 0,
+            output: [
+              'VortexOS 2.0 Bash Shell (55+ Linux & VortexOS commands supported)',
+              '  Files & Navigation : ls (-a/-l/-la/-lh), cd, pwd, mkdir (-p), rmdir, touch, cp (-r), mv, rm (-rf), tree, find, stat, file, ln, chmod, chown',
+              '  Text & Clipboard   : cat, head, tail, grep (-i/-n/-v), wc, sort, uniq, cut, sed, echo, printf, tee, wl-copy, wl-paste',
+              '  System & Hardware  : uname -a, whoami, id, uptime, date, env, export, which, history, ps aux, top/htop, free -h, df -h, du -sh, lscpu, lspci, lsblk, zramctl, dmesg, journalctl',
+              '  Admin & Services   : sudo, systemctl, tuned-adm, scxctl, bootc, rpm-ostree, ostree, flatpak, dnf, efibootmgr -v, grub2-editenv, wpctl, bluetoothctl, firewall-cmd, ip, ping, nmcli, waydroid',
+              '  VortexOS Native    : vortex-gpu-probe, vortex-mode, vortex-boot-menu, vortex-windows-run, vortex-android-setup, vortex-reboot-windows, neofetch / fastfetch',
+              '  Shell Features     : Pipes (|), Redirects (> / >>), Chaining (&& / ;), Up/Down history, Tab autocomplete, Ctrl+L clear'
+            ].join('\n')
+          };
+
+        case 'pwd':
+          return { output: this.cwd, rc: 0 };
+
+        case 'cd': {
+          const target = this.resolvePath(pos[0] || '~');
+          const node = this.getNode(target);
+          if (!node) return { output: `bash: cd: ${pos[0]}: No such file or directory`, rc: 1 };
+          if (node.type !== 'dir') return { output: `bash: cd: ${pos[0]}: Not a directory`, rc: 1 };
+          this.prevCwd = this.cwd;
+          this.cwd = target;
+          this.env.PWD = target;
+          return { output: '', rc: 0 };
+        }
+
+        case 'ls': {
+          const showAll = flags.has('-a') || flags.has('--all');
+          const longFmt = flags.has('-l');
+          const human = flags.has('-h');
+          const target = this.resolvePath(pos[0] || '.');
+          const node = this.getNode(target);
+          if (!node) return { output: `ls: cannot access '${pos[0]}': No such file or directory`, rc: 2 };
+          if (node.type === 'file') {
+            const sz = node.content.length;
+            return { output: longFmt ? `${node.mode} 1 ${node.owner} ${node.owner} ${String(sz).padStart(5)} ${node.mtime} ${pos[0] || target}` : (pos[0] || target), rc: 0 };
+          }
+          let names = Object.keys(node.children).sort();
+          if (!showAll) names = names.filter(n => !n.startsWith('.'));
+          else names = ['.', '..', ...names];
+          if (!longFmt) {
+            const sep = (isPiped || flags.has('-1')) ? '\n' : '  ';
+            return { output: names.map(n => (node.children[n]?.type === 'dir' || n === '.' || n === '..') ? n + '/' : n).join(sep), rc: 0 };
+          }
+          const lines = [`total ${names.length * 4}`];
+          for (const n of names) {
+            const child = (n === '.' || n === '..') ? node : node.children[n];
+            const rawSz = child.type === 'dir' ? 4096 : (child.content?.length || 0);
+            const szStr = human ? (rawSz >= 1024 ? (rawSz / 1024).toFixed(1) + 'K' : rawSz + 'B') : String(rawSz);
+            lines.push(`${child.mode}  1 ${child.owner.padEnd(6)} ${child.owner.padEnd(6)} ${szStr.padStart(6)} ${child.mtime} ${n}${child.type === 'dir' ? '/' : ''}`);
+          }
+          return { output: lines.join('\n'), rc: 0 };
+        }
+
+        case 'mkdir': {
+          if (!pos.length) return { output: 'mkdir: missing operand', rc: 1 };
+          const parents = flags.has('-p');
+          for (const raw of pos) {
+            const abs = this.resolvePath(raw);
+            if (parents) {
+              let cur = this.fs;
+              for (const seg of abs.split('/').filter(Boolean)) {
+                if (!cur.children[seg]) cur.children[seg] = mkDir({}, 'drwxr-xr-x', isSudo ? 'root' : this.user);
+                cur = cur.children[seg];
+              }
+            } else {
+              const { parent, name } = this.getParentAndName(abs);
+              if (!parent || parent.type !== 'dir') return { output: `mkdir: cannot create directory '${raw}': No such file or directory`, rc: 1 };
+              if (parent.children[name]) return { output: `mkdir: cannot create directory '${raw}': File exists`, rc: 1 };
+              parent.children[name] = mkDir({}, 'drwxr-xr-x', isSudo ? 'root' : this.user);
+            }
+          }
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'rmdir': {
+          if (!pos.length) return { output: 'rmdir: missing operand', rc: 1 };
+          for (const raw of pos) {
+            const abs = this.resolvePath(raw);
+            const { parent, name } = this.getParentAndName(abs);
+            const target = parent?.children?.[name];
+            if (!target) return { output: `rmdir: failed to remove '${raw}': No such file or directory`, rc: 1 };
+            if (target.type !== 'dir') return { output: `rmdir: failed to remove '${raw}': Not a directory`, rc: 1 };
+            if (Object.keys(target.children).length) return { output: `rmdir: failed to remove '${raw}': Directory not empty`, rc: 1 };
+            delete parent.children[name];
+          }
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'touch': {
+          if (!pos.length) return { output: 'touch: missing file operand', rc: 1 };
+          for (const raw of pos) {
+            const abs = this.resolvePath(raw);
+            const { parent, name } = this.getParentAndName(abs);
+            if (!parent || parent.type !== 'dir') return { output: `touch: cannot touch '${raw}': No such file or directory`, rc: 1 };
+            if (parent.children[name]) parent.children[name].mtime = nowStamp();
+            else parent.children[name] = mkFile('', '-rw-r--r--', isSudo ? 'root' : this.user);
+          }
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'cp': {
+          if (pos.length < 2) return { output: 'cp: missing file operand', rc: 1 };
+          const recursive = flags.has('-r') || flags.has('-R') || flags.has('-a');
+          const srcAbs = this.resolvePath(pos[0]);
+          const dstAbs = this.resolvePath(pos[1]);
+          const srcNode = this.getNode(srcAbs);
+          if (!srcNode) return { output: `cp: cannot stat '${pos[0]}': No such file or directory`, rc: 1 };
+          if (srcNode.type === 'dir' && !recursive) return { output: `cp: -r not specified; omitting directory '${pos[0]}'`, rc: 1 };
+          const dstNode = this.getNode(dstAbs);
+          if (dstNode && dstNode.type === 'dir') {
+            const base = srcAbs.split('/').pop();
+            dstNode.children[base] = this.cloneNode(srcNode);
+          } else {
+            const { parent, name } = this.getParentAndName(dstAbs);
+            if (!parent || parent.type !== 'dir') return { output: `cp: cannot create '${pos[1]}': No such file or directory`, rc: 1 };
+            parent.children[name] = this.cloneNode(srcNode);
+          }
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'mv': {
+          if (pos.length < 2) return { output: 'mv: missing file operand', rc: 1 };
+          const srcAbs = this.resolvePath(pos[0]);
+          const dstAbs = this.resolvePath(pos[1]);
+          const { parent: sp, name: sname } = this.getParentAndName(srcAbs);
+          const srcNode = sp?.children?.[sname];
+          if (!srcNode) return { output: `mv: cannot stat '${pos[0]}': No such file or directory`, rc: 1 };
+          const dstNode = this.getNode(dstAbs);
+          if (dstNode && dstNode.type === 'dir') {
+            dstNode.children[sname] = srcNode;
+            delete sp.children[sname];
+          } else {
+            const { parent: dp, name: dname } = this.getParentAndName(dstAbs);
+            if (!dp || dp.type !== 'dir') return { output: `mv: cannot move '${pos[0]}' to '${pos[1]}': No such file or directory`, rc: 1 };
+            dp.children[dname] = srcNode;
+            delete sp.children[sname];
+          }
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'rm': {
+          if (!pos.length) return { output: 'rm: missing operand', rc: 1 };
+          const recursive = flags.has('-r') || flags.has('-R');
+          const force = flags.has('-f');
+          for (const raw of pos) {
+            const abs = this.resolvePath(raw);
+            if (abs === '/' || abs === '/home' || abs === this.homeDir) {
+              return { output: `rm: refusing to remove protected path '${abs}'`, rc: 1 };
+            }
+            const { parent, name } = this.getParentAndName(abs);
+            const target = parent?.children?.[name];
+            if (!target) {
+              if (force) continue;
+              return { output: `rm: cannot remove '${raw}': No such file or directory`, rc: 1 };
+            }
+            if (target.type === 'dir' && !recursive) return { output: `rm: cannot remove '${raw}': Is a directory (use rm -r)`, rc: 1 };
+            delete parent.children[name];
+          }
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'ln': {
+          if (pos.length < 2) return { output: 'ln: missing file operand', rc: 1 };
+          const dstAbs = this.resolvePath(pos[1]);
+          const { parent, name } = this.getParentAndName(dstAbs);
+          if (!parent || parent.type !== 'dir') return { output: `ln: failed to create link '${pos[1]}'`, rc: 1 };
+          parent.children[name] = mkFile(`-> ${pos[0]}\n`, 'lrwxrwxrwx');
+          this.syncDropinFolders();
+          return { output: '', rc: 0 };
+        }
+
+        case 'chmod': {
+          if (pos.length < 2) return { output: 'chmod: missing operand', rc: 1 };
+          const modeSpec = pos[0], target = this.getNode(this.resolvePath(pos[1]));
+          if (!target) return { output: `chmod: cannot access '${pos[1]}': No such file or directory`, rc: 1 };
+          if (modeSpec.includes('+x') || modeSpec === '755') target.mode = (target.type === 'dir' ? 'd' : '-') + 'rwxr-xr-x';
+          else if (modeSpec === '644') target.mode = (target.type === 'dir' ? 'd' : '-') + 'rw-r--r--';
+          else if (modeSpec === '600') target.mode = (target.type === 'dir' ? 'd' : '-') + 'rw-------';
+          return { output: '', rc: 0 };
+        }
+
+        case 'chown': {
+          if (pos.length < 2) return { output: 'chown: missing operand', rc: 1 };
+          const owner = pos[0].split(':')[0], target = this.getNode(this.resolvePath(pos[1]));
+          if (!target) return { output: `chown: cannot access '${pos[1]}': No such file or directory`, rc: 1 };
+          target.owner = owner;
+          return { output: '', rc: 0 };
+        }
+
+        case 'cat': {
+          if (!pos.length) return { output: stdin, rc: 0 };
+          const chunks = [];
+          for (const raw of pos) {
+            const node = this.getNode(this.resolvePath(raw));
+            if (!node) return { output: `cat: ${raw}: No such file or directory`, rc: 1 };
+            if (node.type === 'dir') return { output: `cat: ${raw}: Is a directory`, rc: 1 };
+            chunks.push(node.content.replace(/\n$/, ''));
+          }
+          return { output: chunks.join('\n'), rc: 0 };
+        }
+
+        case 'head':
+        case 'tail': {
+          let n = 10, fileArg = pos[0];
+          const idxN = args.indexOf('-n');
+          if (idxN >= 0 && args[idxN + 1]) { n = Number(args[idxN + 1]) || 10; fileArg = pos.find(p => p !== args[idxN + 1]); }
+          let text = stdin;
+          if (fileArg) {
+            const node = this.getNode(this.resolvePath(fileArg));
+            if (!node || node.type !== 'file') return { output: `${cmd}: cannot open '${fileArg}'`, rc: 1 };
+            text = node.content;
+          }
+          const lines = text.replace(/\n$/, '').split('\n');
+          return { output: (cmd === 'head' ? lines.slice(0, n) : lines.slice(-n)).join('\n'), rc: 0 };
+        }
+
+        case 'grep': {
+          if (!pos.length) return { output: 'usage: grep [-inv] PATTERN [FILE]', rc: 2 };
+          const pat = pos[0], ci = flags.has('-i'), num = flags.has('-n'), inv = flags.has('-v');
+          let text = stdin;
+          if (pos[1]) {
+            const node = this.getNode(this.resolvePath(pos[1]));
+            if (!node || node.type !== 'file') return { output: `grep: ${pos[1]}: No such file or directory`, rc: 2 };
+            text = node.content;
+          }
+          const re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), ci ? 'i' : '');
+          const matched = [];
+          text.split('\n').forEach((ln, idx) => {
+            const ok = re.test(ln);
+            if (inv ? !ok : ok) matched.push(num ? `${idx + 1}:${ln}` : ln);
+          });
+          return { output: matched.join('\n'), rc: matched.length ? 0 : 1 };
+        }
+
+        case 'wc': {
+          let text = stdin;
+          if (pos[0]) {
+            const node = this.getNode(this.resolvePath(pos[0]));
+            if (!node || node.type !== 'file') return { output: `wc: ${pos[0]}: No such file or directory`, rc: 1 };
+            text = node.content;
+          }
+          const lines = text ? text.replace(/\n$/, '').split('\n').length : 0;
+          const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+          const bytes = text.length;
+          if (flags.has('-l')) return { output: String(lines), rc: 0 };
+          if (flags.has('-w')) return { output: String(words), rc: 0 };
+          if (flags.has('-c')) return { output: String(bytes), rc: 0 };
+          return { output: `${lines}  ${words}  ${bytes}${pos[0] ? ' ' + pos[0] : ''}`, rc: 0 };
+        }
+
+        case 'sort': {
+          let text = pos[0] ? (this.getNode(this.resolvePath(pos[0]))?.content || '') : stdin;
+          const arr = text.split('\n').filter(Boolean).sort();
+          if (flags.has('-r')) arr.reverse();
+          return { output: arr.join('\n'), rc: 0 };
+        }
+
+        case 'uniq': {
+          const lines = (pos[0] ? (this.getNode(this.resolvePath(pos[0]))?.content || '') : stdin).split('\n');
+          return { output: lines.filter((l, i) => i === 0 || l !== lines[i - 1]).join('\n'), rc: 0 };
+        }
+
+        case 'sed': {
+          const expr = pos[0] || '';
+          const m = expr.match(/^s\/([^/]*)\/([^/]*)\/(g?)$/);
+          if (!m) return { output: 'sed: supported syntax s/old/new/[g]', rc: 1 };
+          const text = pos[1] ? (this.getNode(this.resolvePath(pos[1]))?.content || '') : stdin;
+          return { output: text.replace(new RegExp(m[1], m[3]), m[2]), rc: 0 };
+        }
+
+        case 'echo':
+        case 'printf':
+          return { output: args.filter(a => a !== '-e' && a !== '-n').join(' ').replace(/\\n/g, '\n'), rc: 0 };
+
+        case 'tee': {
+          if (pos[0]) {
+            const abs = this.resolvePath(pos[0]);
+            const { parent, name } = this.getParentAndName(abs);
+            if (parent?.type === 'dir') {
+              const prev = flags.has('-a') && parent.children[name]?.type === 'file' ? parent.children[name].content : '';
+              parent.children[name] = mkFile(prev + stdin + '\n');
+              this.syncDropinFolders();
+            }
+          }
+          return { output: stdin, rc: 0 };
+        }
+
+        case 'wl-copy':
+        case 'xclip': {
+          const text = pos.length ? pos.join(' ') : stdin;
+          this.clipboard = text;
+          try { navigator.clipboard?.writeText(text).catch(() => {}); } catch {}
+          this.api.notify('Wayland Clipboard', `Copied ${text.length} chars via ${cmd}`);
+          return { output: '', rc: 0 };
+        }
+
+        case 'wl-paste':
+          return { output: this.clipboard || '(clipboard empty — copy with `echo "hi" | wl-copy`)', rc: 0 };
+
+        case 'tree': {
+          const startPath = this.resolvePath(pos[0] || '.');
+          const rootNode = this.getNode(startPath);
+          if (!rootNode || rootNode.type !== 'dir') return { output: `tree: '${pos[0] || '.'}' not a directory`, rc: 1 };
+          const out = [pos[0] || '.'];
+          const walk = (dir, prefix, depth) => {
+            if (depth > 3) return;
+            const keys = Object.keys(dir.children).filter(k => !k.startsWith('.')).sort();
+            keys.forEach((k, idx) => {
+              const last = idx === keys.length - 1;
+              const child = dir.children[k];
+              out.push(`${prefix}${last ? '└── ' : '├── '}${k}${child.type === 'dir' ? '/' : ''}`);
+              if (child.type === 'dir') walk(child, prefix + (last ? '    ' : '│   '), depth + 1);
+            });
+          };
+          walk(rootNode, '', 0);
+          return { output: out.join('\n'), rc: 0 };
+        }
+
+        case 'find': {
+          const start = this.resolvePath(pos[0] && !pos[0].startsWith('-') ? pos[0] : '.');
+          const nameIdx = args.indexOf('-name');
+          const pat = nameIdx >= 0 && args[nameIdx + 1] ? args[nameIdx + 1] : '*';
+          const re = new RegExp('^' + pat.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$', 'i');
+          const hits = [];
+          const walk = (p, node) => {
+            if (!node) return;
+            const base = p.split('/').pop() || '/';
+            if (re.test(base)) hits.push(p);
+            if (node.type === 'dir') {
+              for (const [k, v] of Object.entries(node.children)) walk((p === '/' ? '' : p) + '/' + k, v);
+            }
+          };
+          walk(start, this.getNode(start));
+          return { output: hits.join('\n'), rc: 0 };
+        }
+
+        case 'stat':
+        case 'file': {
+          const abs = this.resolvePath(pos[0] || '.');
+          const node = this.getNode(abs);
+          if (!node) return { output: `${cmd}: cannot stat '${pos[0]}': No such file or directory`, rc: 1 };
+          if (cmd === 'file') {
+            const desc = node.type === 'dir' ? 'directory' : (abs.endsWith('.exe') ? 'PE32+ Windows executable (Proton + ntsync)' : (abs.endsWith('.apk') || abs.endsWith('.xapk') ? 'Android APK package (Waydroid)' : (abs.endsWith('.AppImage') ? 'ELF 64-bit AppImage' : 'UTF-8 text')));
+            return { output: `${pos[0] || '.'}: ${desc}`, rc: 0 };
+          }
+          return { output: `  File: ${abs}\n  Type: ${node.type}  Size: ${node.type === 'dir' ? 4096 : node.content.length}  Mode: ${node.mode}  Owner: ${node.owner}\nModify: ${node.mtime}`, rc: 0 };
+        }
+
+        case 'du':
+          return { output: `4.8G\t~/Games\n1.9G\t~/Apps\n612M\t~/Downloads\n7.3G\ttotal`, rc: 0 };
+
+        case 'df':
+          return { output: 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p2  220G   38G  182G  18% /\n/dev/nvme0n1p1  512M   48M  464M  10% /boot/efi\ntmpfs           7.8G   18M  7.8G   1% /run\n/dev/zram0      8.0G  340M  7.7G   5% [SWAP]', rc: 0 };
+
+        case 'nano': {
+          if (!pos[0]) return { output: 'nano: specify a filename (e.g. echo "hello" > test.txt)', rc: 1 };
+          return { output: `[nano] Tip: write files directly with \`echo "text" > ${pos[0]}\` or inspect with \`cat ${pos[0]}\`.`, rc: 0 };
+        }
+
+        // ---- System Information & Hardware ----
+        case 'uname':
+          return { output: flags.has('-a') ? 'Linux vortexos 7.1.8-ogc.fc42.x86_64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux' : (flags.has('-r') ? '7.1.8-ogc.fc42.x86_64' : 'Linux'), rc: 0 };
+        case 'whoami':
+          return { output: isSudo ? 'root' : this.user, rc: 0 };
+        case 'id':
+          return { output: isSudo ? 'uid=0(root) gid=0(root) groups=0(root)' : `uid=1000(${this.user}) gid=1000(${this.user}) groups=1000(${this.user}),10(wheel),39(video),105(render),104(input),988(gamemode)`, rc: 0 };
+        case 'hostname':
+          return { output: 'vortexos', rc: 0 };
+        case 'hostnamectl':
+          return { output: ' Static hostname: vortexos\nOperating System: VortexOS 2.0 (Aether Tactile)\n          Kernel: Linux 7.1.8-ogc.fc42.x86_64\n    Architecture: x86-64\n        Firmware: UEFI (BootNext Ready)', rc: 0 };
+        case 'uptime':
+          return { output: ` ${new Date().toTimeString().slice(0, 8)} up 1:42,  1 user,  load average: 0.34, 0.28, 0.22`, rc: 0 };
+        case 'date':
+          return { output: new Date().toString(), rc: 0 };
+        case 'env':
+          return { output: Object.entries(this.env).map(([k, v]) => `${k}=${v}`).join('\n'), rc: 0 };
+        case 'export': {
+          for (const kv of pos) {
+            const [k, ...rest] = kv.split('=');
+            if (k && rest.length) this.env[k] = rest.join('=');
+          }
+          return { output: '', rc: 0 };
+        }
+        case 'which':
+          return { output: pos.map(p => this.allCommandNames().includes(p) ? `/usr/bin/${p}` : `${p} not found`).join('\n'), rc: 0 };
+        case 'history':
+          return { output: this.history.map((h, i) => `  ${String(i + 1).padStart(3)}  ${h}`).join('\n'), rc: 0 };
+        case 'ps':
+          return { output: `USER       PID %CPU %MEM COMMAND\nroot         1  0.0  0.1 /usr/lib/systemd/systemd\nroot       412  0.2  0.3 /usr/bin/scx_lavd --autopower\nroot       618  0.1  0.2 /usr/sbin/thermald --no-daemon\n${this.user.padEnd(9)} 1042  1.8  1.4 /usr/bin/vortex-launcher\n${this.user.padEnd(9)} 1180  0.9  0.8 /usr/bin/pipewire\n${this.user.padEnd(9)} 1320  0.4  2.1 ` + (st.waydroidRun ? 'waydroid container (Hardware 3D)' : 'waydroid [frozen]'), rc: 0 };
+        case 'top':
+        case 'htop':
+          return { output: `Tasks: 148 total, 2 running | CPU: 6.4% | Mem: 5.1G / 16.0G | zram0: 340M / 8.0G\n  PID USER     CPU%  MEM%  COMMAND\n 1042 ${this.user.padEnd(8)}  2.1   1.4  vortex-launcher (Aether Tactile)\n  412 root      0.4   0.3  scx_lavd (sched_ext)\n 1180 ${this.user.padEnd(8)}  0.8   0.8  pipewire / wireplumber\n 1320 ${this.user.padEnd(8)}  0.3   2.1  waydroid (${st.waydroidRun ? 'running' : 'frozen'})`, rc: 0 };
+        case 'free':
+          return { output: '               total        used        free      shared  buff/cache   available\nMem:            16Gi       5.1Gi       6.2Gi       420Mi       4.7Gi       10.9Gi\nSwap:          8.0Gi       340Mi       7.7Gi', rc: 0 };
+        case 'lscpu':
+          return { output: 'Architecture:        x86_64\nModel name:          12th Gen Intel(R) Core(TM) i5 (Iris Xe 80 EU)\nCPU(s):              12\nScheduler:           sched_ext (scx_lavd)\nKernel sync:         /dev/ntsync active', rc: 0 };
+        case 'lspci':
+          return { output: `00:00.0 Host bridge: Intel Corporation 12th Gen Core Processor\n00:02.0 VGA compatible controller: Intel Corporation Alder Lake-P Iris Xe 80 EU [8086:46a8] (driver=${st.intelDrv})\n00:14.3 Network controller: Intel Wi-Fi 6 AX201\n00:1f.3 Audio device: Intel Smart Sound Technology (PipeWire)`, rc: 0 };
+        case 'lsblk':
+          return { output: 'NAME        MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS\nnvme0n1     259:0    0 476.9G  0 disk\n├─nvme0n1p1 259:1    0   512M  0 part /boot/efi\n├─nvme0n1p2 259:2    0   220G  0 part /\n└─nvme0n1p3 259:3    0 256.4G  0 part /mnt/windows (ntfs3)\nzram0       252:0    0     8G  0 disk [SWAP]', rc: 0 };
+        case 'zramctl':
+          return { output: 'NAME       ALGORITHM DISKSIZE  DATA  COMPR TOTAL STREAMS MOUNTPOINT\n/dev/zram0 zstd            8G  1.1G 340.2M  358M      12 [SWAP]', rc: 0 };
+        case 'dmesg':
+          return { output: '[    0.000000] Linux version 7.1.8-ogc (VortexOS 2.0 bootc)\n[    1.142100] ntsync: character device /dev/ntsync initialized\n[    1.388040] binder: loaded (binder_linux for Waydroid Android 14)\n[    1.812904] i915 0000:00:02.0: [drm] Intel Iris Xe 80 EU initialized', rc: 0 };
+        case 'journalctl':
+          return { output: '-- VortexOS Journal --\nDec 23 20:01:02 vortexos vortex-gpu-probe[401]: Detected Intel Iris Xe 80 EU -> LIBVA_DRIVER_NAME=iHD\nDec 23 20:01:03 vortexos vortex-firstboot[440]: GRUB boot picker configured (auto)\nDec 23 20:01:04 vortexos scx_loader[488]: scx_lavd active', rc: 0 };
+
+        // ---- System Modification, Services & Networking ----
+        case 'systemctl': {
+          const act = pos[0] || 'status', unit = pos[1];
+          if (act === 'list-units') {
+            return { output: Object.entries(this.services).map(([k, v]) => `${k.padEnd(30)} ${v}`).join('\n'), rc: 0 };
+          }
+          if (!unit) return { output: 'usage: systemctl [status|start|stop|restart|enable|list-units] <unit>', rc: 1 };
+          const key = unit.endsWith('.service') ? unit : unit + '.service';
+          if (act === 'status') return { output: `● ${key}\n   Active: ${this.services[key] || 'active (running)'}`, rc: 0 };
+          if (act === 'stop') { this.services[key] = 'inactive (dead)'; return { output: `Stopped ${key}.`, rc: 0 }; }
+          if (act === 'start' || act === 'restart') { this.services[key] = 'active (running)'; return { output: `${act === 'start' ? 'Started' : 'Restarted'} ${key}.`, rc: 0 }; }
+          if (act === 'enable' || act === 'disable') return { output: `${act}d ${key}.`, rc: 0 };
+          return { output: `systemctl: ${act} ${key} OK`, rc: 0 };
+        }
+
+        case 'tuned-adm': {
+          const sub = pos[0] || 'active';
+          if (sub === 'active') return { output: `Current active profile: vortex-${st.mode === 'desktop' ? 'normal' : (st.mode === 'energy' ? 'energysave' : 'gaming')}`, rc: 0 };
+          if (sub === 'list') return { output: 'Available profiles:\n- vortex-gaming\n- vortex-normal\n- vortex-energysave', rc: 0 };
+          if (sub === 'profile' && pos[1]) return { output: `Switched tuned profile -> ${pos[1]}`, rc: 0 };
+          return { output: 'usage: tuned-adm [active|list|profile <name>]', rc: 0 };
+        }
+
+        case 'scxctl': {
+          const sub = pos[0] || 'get';
+          if (sub === 'get') return { output: `running scx_lavd (mode: ${st.mode === 'gaming' ? 'gaming' : (st.mode === 'energy' ? 'powersave' : 'balanced')})`, rc: 0 };
+          return { output: `scxctl: switched scx_lavd successfully.`, rc: 0 };
+        }
+
+        case 'bootc': {
+          const sub = pos[0] || 'status';
+          if (sub === 'status') {
+            return { output: st.deployments.map(d => `${d.booted ? '●' : '○'} ${d.label}\n    Image: ghcr.io/vortexos/vortexos-open:latest (${d.digest})${d.pinned ? ' [PINNED]' : ''}`).join('\n'), rc: 0 };
+          }
+          if (sub === 'upgrade') return { output: 'Checking ghcr.io/vortexos/vortexos-open:latest (Sigstore cosign)... System is up to date.', rc: 0 };
+          if (sub === 'rollback') { this.api.notify('Atomic Rollback', 'Queued rollback to previous bootc deployment.'); return { output: 'Queued atomic rollback to previous VortexOS snapshot (takes effect on next reboot).', rc: 0 }; }
+          return { output: 'usage: bootc [status|upgrade|rollback]', rc: 0 };
+        }
+
+        case 'rpm-ostree':
+          return { output: `State: idle | Deployments: ${st.deployments.length} | Intel driver kargs: ${st.intelDrv}`, rc: 0 };
+        case 'ostree':
+          return { output: 'ostree admin: deployment pin updated.', rc: 0 };
+        case 'flatpak':
+          return { output: pos[0] === 'list' ? 'Heroic Games Launcher\tcom.heroicgameslauncher.hgl\nProtonUp-Qt\t\tnet.davidotek.pupgui2\nMoonlight\t\tcom.moonlight_stream.Moonlight' : 'Flathub remote ready (use `flatpak list` or `flatpak install flathub <app>`).', rc: 0 };
+        case 'dnf':
+        case 'dnf5':
+          return { output: 'VortexOS is Fedora Atomic (bootc): use `flatpak install` for desktop apps, `distrobox` for CLI toolboxes, or drop .AppImage/.exe/.apk directly into ~/Games or ~/Apps!', rc: 0 };
+
+        case 'efibootmgr':
+          return { output: st.dualBootDetected ? 'BootCurrent: 0003\nBootOrder: 0003,0001,0002,0004\nBoot0001* Windows Boot Manager\tHD(1,GPT)/File(\\EFI\\Microsoft\\Boot\\bootmgfw.efi)\nBoot0002* Ubuntu 24.04 LTS\tHD(2,GPT)/File(\\EFI\\ubuntu\\shimx64.efi)\nBoot0003* VortexOS 2.0\tHD(3,GPT)/File(\\EFI\\fedora\\shimx64.efi)\nBoot0004* macOS (OpenCore)\tHD(4,GPT)/File(\\EFI\\OC\\OpenCore.efi)' : 'BootCurrent: 0003\nBootOrder: 0003\nBoot0003* VortexOS 2.0\tHD(1,GPT)/File(\\EFI\\fedora\\shimx64.efi)', rc: 0 };
+
+        case 'grub2-editenv':
+          return { output: `menu_auto_hide=${(st.bootMenuPolicy === 'show' || (st.bootMenuPolicy === 'auto' && st.dualBootDetected)) ? 0 : 1}\ntimeout=${(st.bootMenuPolicy === 'show' || (st.bootMenuPolicy === 'auto' && st.dualBootDetected)) ? 5 : 0}`, rc: 0 };
+
+        case 'wpctl':
+          return { output: 'Audio\n ├─ Sinks:\n' + st.audioSinks.map((s, i) => ` │  ${s.active ? '*' : ' '}   ${42 + i * 8}. ${s.name.padEnd(26)} [vol: 0.75]`).join('\n'), rc: 0 };
+
+        case 'bluetoothctl':
+          return { output: st.btDevices.map(d => `Device AA:BB:CC:00:11:${d.id.toUpperCase()} ${d.name} [${d.connected ? 'Connected' : 'Paired'}]`).join('\n'), rc: 0 };
+
+        case 'firewall-cmd':
+          return { output: 'trusted (active)\n  interfaces: waydroid0\npublic (default, active)\n  masquerade: yes', rc: 0 };
+
+        case 'ip':
+          return { output: '1: lo: <LOOPBACK,UP> inet 127.0.0.1/8\n2: wlan0: <BROADCAST,MULTICAST,UP> inet 192.168.1.42/24 (Vortex-5G)\n3: waydroid0: <BROADCAST,MULTICAST,UP> inet 192.168.240.1/24', rc: 0 };
+
+        case 'ping': {
+          const host = pos[0] || '1.1.1.1';
+          return { output: `PING ${host} 56(84) bytes of data.\n64 bytes from ${host}: icmp_seq=1 ttl=57 time=11.4 ms\n64 bytes from ${host}: icmp_seq=2 ttl=57 time=11.2 ms\n--- ${host} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss`, rc: 0 };
+        }
+
+        case 'nmcli':
+          return { output: 'DEVICE     TYPE      STATE      CONNECTION\nwlan0      wifi      connected  Vortex-5G\nwaydroid0  bridge    connected  waydroid0', rc: 0 };
+
+        case 'waydroid': {
+          if (pos[0] === 'session' && pos[1] === 'stop') { if (st.waydroidRun) this.api.toggleWaydroid(); return { output: 'Waydroid session frozen (0 W idle).', rc: 0 }; }
+          if (pos[0] === 'session' && pos[1] === 'start') { if (!st.waydroidRun) this.api.toggleWaydroid(); return { output: 'Waydroid Android 14 container started (Hardware 3D).', rc: 0 }; }
+          if (pos[0] === 'app' && pos[1] === 'list') return { output: 'Name: Dead Cells\npackageName: com.playdigious.deadcells.mobile\nName: Stardew Valley\npackageName: com.chucklefish.stardewvalley', rc: 0 };
+          return { output: `Session:\t${st.waydroidRun ? 'RUNNING' : 'STOPPED'}\nContainer:\tRUNNING\nVendor type:\tMAINLINE (Intel Iris Xe Hardware 3D)\nARM Translator:\tlibhoudini`, rc: 0 };
+        }
+
+        case 'neofetch':
+        case 'fastfetch':
+          return { output: `   /\\\\    ${this.user}@vortexos\n  /  \\\\   -----------------\n / /\\ \\  OS: VortexOS 2.0 (Aether Tactile · bootc)\n/_/  \\_\\ Kernel: Linux 7.1.8-ogc (ntsync + binder_linux + sched_ext)\n         GPU: Intel Iris Xe 80 EU (${st.intelDrv} · Mesa ANV Vulkan)\n         Mode: ${st.mode.toUpperCase()} | Upscaler: ${st.upscaler} | Waydroid: ${st.waydroidRun ? 'Ready' : 'Frozen'}\n         Memory: 5.1 GiB / 16.0 GiB (+ 8 GiB zram zstd)`, rc: 0 };
+
+        // ---- VortexOS Native CLI Suite ----
+        case 'vortex-gpu-probe':
+          return { output: `[VortexOS GPU] Intel Iris Xe 80 EU (${st.intelDrv} · Mesa ANV) | LIBVA=iHD | Waydroid 3D: hardware (/dev/dri/renderD128)`, rc: 0 };
+
+        case 'vortex-mode': {
+          const target = (pos[0] || 'status').toLowerCase();
+          if (target === 'status') {
+            return { output: `[VortexOS Mode] active=${st.mode} | scheduler=scx_lavd | upscaler=${st.upscaler} | Waydroid=${st.waydroidRun ? 'running' : 'frozen'}`, rc: 0 };
+          }
+          if (target === 'gaming') { this.api.transitionToMode('gaming'); return { output: 'Switching to Gamescope Gaming Mode...', rc: 0 }; }
+          if (target === 'normal' || target === 'desktop') { this.api.transitionToMode('desktop'); return { output: 'Switching to Aether Desktop Mode...', rc: 0 }; }
+          if (target === 'energysave' || target === 'energy') { this.api.transitionToMode('energy'); return { output: 'Activating Eco Horizon Energy Save...', rc: 0 }; }
+          return { output: 'usage: vortex-mode [status|gaming|normal|energysave]', rc: 1 };
+        }
+
+        case 'vortex-boot-menu': {
+          const sub = pos[0] || 'status', pol = pos[1];
+          if (sub === 'apply' && ['auto', 'show', 'hide'].includes(pol)) {
+            st.bootMenuPolicy = pol;
+            this.api.notify('GRUB Boot Policy', `Set startup picker policy -> ${pol.toUpperCase()}`);
+            return { output: `[VortexOS Boot Menu] Applied policy=${pol}.`, rc: 0 };
+          }
+          const vis = st.bootMenuPolicy === 'show' || (st.bootMenuPolicy === 'auto' && st.dualBootDetected);
+          return { output: `[VortexOS Boot Menu] policy=${st.bootMenuPolicy} | dual_boot=${st.dualBootDetected} | menu=${vis ? 'VISIBLE (5s)' : 'AUTO-HIDDEN'}`, rc: 0 };
+        }
+
+        case 'vortex-windows-run': {
+          if (!pos[0]) return { output: 'usage: vortex-windows-run <file.exe|file.msi>', rc: 1 };
+          this.api.notify('Direct Windows Run', `Launching ${pos[0]} via umu-launcher + ${st.protonVer} + /dev/ntsync`);
+          return { output: `[VortexOS Windows] Launching ${pos[0]} in isolated Linux-native prefix (PROTON_USE_NTSYNC=1)...`, rc: 0 };
+        }
+
+        case 'vortex-android-setup': {
+          if (pos[0] === 'install-apk' && pos[1]) {
+            this.api.notify('Waydroid Direct APK', `Installing & launching ${pos[1]} in Waydroid Android 14`);
+            return { output: `[VortexOS Android] Installed ${pos[1]} -> Waydroid GAPPS (libhoudini ARM64).`, rc: 0 };
+          }
+          return { output: '[VortexOS Android] Waydroid GAPPS + libhoudini ARM64 + xtmapper ready.', rc: 0 };
+        }
+
+        case 'vortex-reboot-windows': {
+          if (flags.has('--list')) return this._execSingle(['efibootmgr', '-v']);
+          this.api.openSwitchOs();
+          return { output: '[VortexOS Switch OS] Opened UEFI Multi-Boot OS selector.', rc: 0 };
+        }
+
+        case 'reboot':
+          this.api.startPowerCycle();
+          return { output: 'Rebooting VortexOS...', rc: 0 };
+
+        case 'poweroff':
+          this.api.notify('Power', 'Shutting down VortexOS safely...');
+          return { output: 'System poweroff scheduled.', rc: 0 };
+
+        default:
+          return { output: `bash: ${cmd}: command not found (type 'help' to list all 55+ Linux & VortexOS commands)`, rc: 127 };
+      }
+    }
+  }
+
+  global.VortexShell = VortexShell;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Run in VortexOS (Proton + ntsync)
+Comment=Directly run any Windows .exe or .msi game/software in an isolated Proton prefix
+Exec=/usr/bin/vortex-windows-run %f
+Icon=vortexos
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/vnd.microsoft.portable-executable;
+Categories=Game;Utility;

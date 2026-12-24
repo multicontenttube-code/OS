@@ -1,0 +1,9 @@
+[KDE]
+LookAndFeelPackage=org.vortexos.desktop
+
+[Icons]
+Theme=Papirus-Dark
+
+[General]
+ColorScheme=VortexObsidian
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1

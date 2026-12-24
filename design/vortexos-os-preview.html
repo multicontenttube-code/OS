@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VortexOS 2.0 — Aether Tactile Gaming & Desktop OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vortexos-os.css?v=20261224r">
+</head>
+<body>
+<div class="grain-overlay"></div>
+
+<!-- ==================== 0. STARTUP BOOT OS PICKER (DUAL-BOOT 5s COUNTDOWN) ==================== -->
+<section id="screen-bootpicker" class="hidden" aria-label="VortexOS Startup Boot Picker">
+  <div class="bp-card">
+    <div class="bp-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <svg width="20" height="20" viewBox="-16 -16 32 32" fill="#5E8BFF">
+          <path id="bp0" d="M0-15 13-7.5 5-3 0-6-8-1.5-13-7.5Z"/>
+          <use href="#bp0" transform="rotate(120)"/>
+          <use href="#bp0" transform="rotate(240)"/>
+        </svg>
+        <div>
+          <div class="display" style="font-size:15px;font-weight:700;letter-spacing:0.14em">VORTEXOS BOOT MANAGER</div>
+          <div class="mono" style="font-size:11px;color:var(--muted)" id="bpSub">Dual-Boot Detected · Auto-booting default in 5s</div>
+        </div>
+      </div>
+      <span class="bp-pill mono" id="bpTimerPill">5s</span>
+    </div>
+
+    <div class="bp-list" id="bpList"></div>
+
+    <div class="bp-progress"><div class="bp-progress-fill" id="bpFill"></div></div>
+
+    <div class="bp-foot">
+      <span class="mono" style="font-size:10.5px;color:var(--dim);white-space:nowrap">↑/↓ select · Enter boot · Hidden on single-boot</span>
+      <button class="btn-pri" id="bpBootNowBtn" style="white-space:nowrap;flex:none" onclick="bootPickerConfirm()">Boot Selected →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 1. KINETIC 3D BOOT SEQUENCE (BLENDER AETHER SINGULARITY) ==================== -->
+<section id="screen-boot" aria-label="VortexOS Boot">
+  <video id="bootVideo" class="boot-video" src="assets/boot/vortexos-boot.mp4?v=20261224m" poster="assets/boot/vortexos-boot-poster.png?v=20261224m" playsinline preload="auto"></video>
+  <div class="boot-cinema-vignette" aria-hidden="true"></div>
+  <div class="boot-fallback-stage" aria-hidden="true">
+    <div class="boot-radar">
+      <div class="boot-ring"></div>
+      <div class="boot-ring r2"></div>
+      <svg class="boot-spin" width="46" height="46" viewBox="-16 -16 32 32" fill="#F5F6FA">
+        <path id="tb0" d="M0-15 13-7.5 5-3 0-6-8-1.5-13-7.5Z"/>
+        <use href="#tb0" transform="rotate(120)"/>
+        <use href="#tb0" transform="rotate(240)"/>
+      </svg>
+    </div>
+    <div class="boot-title">VORTEX OS</div>
+  </div>
+  <div class="boot-hud-footer">
+    <div class="boot-bar"><div class="boot-fill" id="bootFill"></div></div>
+    <div class="boot-log mono" id="bootLog">Booting Fedora Atomic bootc · Linux 7.1.8-ogc...</div>
+  </div>
+</section>
+
+<!-- ==================== 1B. FIRST-BOOT WELCOME SCREEN (OOBE) ==================== -->
+<section id="screen-oobe" class="hidden" aria-label="VortexOS Welcome Setup (OOBE)">
+  <div class="oobe-card">
+    <div class="oobe-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <svg width="20" height="20" viewBox="-16 -16 32 32" fill="#5E8BFF">
+          <path id="ob0" d="M0-15 13-7.5 5-3 0-6-8-1.5-13-7.5Z"/>
+          <use href="#ob0" transform="rotate(120)"/>
+          <use href="#ob0" transform="rotate(240)"/>
+        </svg>
+        <div>
+          <div class="display" style="font-size:14.5px;font-weight:700;letter-spacing:0.12em">VORTEXOS FIRST-BOOT SETUP</div>
+          <div class="mono" style="font-size:10.5px;color:var(--muted)" id="oobeStepTag">STEP 1 OF 4 · WELCOME &amp; HARDWARE</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="oobe-dots" id="oobeDots"></div>
+        <button class="btn-soft" style="font-size:11px;padding:5px 10px" onclick="skipOobe()">Skip</button>
+      </div>
+    </div>
+    <div class="oobe-body" id="oobeBody"></div>
+    <div class="oobe-foot">
+      <button class="btn-soft" id="oobeBackBtn" onclick="oobeStepNav(-1)">← Back</button>
+      <span class="mono" style="font-size:10.5px;color:var(--muted)" id="oobeFootNote">Local account · Credentials stay on this PC</span>
+      <button class="btn-pri" id="oobeNextBtn" onclick="oobeStepNav(1)">Continue →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 1C. POST-OOBE INITIALIZATION & WELCOME SCREEN ==================== -->
+<section id="screen-init" class="hidden" aria-label="VortexOS Initialization and Welcome">
+  <div class="init-aurora" aria-hidden="true"></div>
+  <div class="init-stage">
+    <div class="init-orb">
+      <div class="init-ring r1"></div>
+      <div class="init-ring r2"></div>
+      <svg class="init-logo" width="44" height="44" viewBox="-16 -16 32 32" fill="#F5F6FA">
+        <path id="in0" d="M0-15 13-7.5 5-3 0-6-8-1.5-13-7.5Z"/>
+        <use href="#in0" transform="rotate(120)"/>
+        <use href="#in0" transform="rotate(240)"/>
+      </svg>
+    </div>
+    <div class="init-badge mono" id="initBadge">FIRST-BOOT INITIALIZATION</div>
+    <h1 class="init-title display" id="initTitle">VortexOS is being Initialized, Please be patient</h1>
+    <p class="init-sub" id="initSub">Preparing your local account, GPU profile, and gaming runtimes...</p>
+    <div class="init-bar" id="initBar"><div class="init-fill" id="initFill"></div></div>
+    <div class="init-meta mono" id="initMeta">@gamer · Intel Iris Xe 80 EU · Aether 2.0</div>
+    <button class="btn-pri init-enter-btn" id="initEnterBtn" type="button" onclick="completePostOobeEntry()">Enter Desktop →</button>
+  </div>
+</section>
+
+<!-- ==================== 2. EDITORIAL ASYMMETRIC LOCK SCREEN ==================== -->
+<section id="screen-lock" aria-label="VortexOS Lock Screen">
+  <img class="lock-bg" id="lockBg" src="assets/wallpapers/nexus-dark.png" alt="">
+  <div class="lock-vignette"></div>
+
+  <div class="lock-left">
+    <div class="lock-brand">
+      <svg width="16" height="16" viewBox="-16 -16 32 32" fill="#F5F6FA">
+        <path id="lb0" d="M0-15 13-7.5 5-3 0-6-8-1.5-13-7.5Z"/>
+        <use href="#lb0" transform="rotate(120)"/>
+        <use href="#lb0" transform="rotate(240)"/>
+      </svg>
+      <span>VortexOS 2.0 · Aether</span>
+    </div>
+
+    <div class="lock-clock-block">
+      <div class="lock-day" id="lockDate">Wednesday, December 23</div>
+      <div class="lock-hours" id="lockTime">13:34</div>
+      <div class="lock-hw-tag mono">
+        <span class="pulse-dot"></span>
+        <span id="lockGpuTag">Intel Iris Xe 80 EU · i915</span>
+      </div>
+    </div>
+
+    <div class="lock-auth-box">
+      <div class="lock-user-row">
+        <div class="lock-avatar" id="lockAvatar">G</div>
+        <div>
+          <strong id="lockUserName" style="display:block;font-size:15px">gamer</strong>
+          <small id="lockTagline" style="color:rgba(255,255,255,0.62);font-size:11.5px">Select landing mode & press Enter</small>
+        </div>
+      </div>
+      <form class="lock-form" id="lockForm">
+        <input type="password" id="lockPass" placeholder="Passcode (or Enter to unlock)" autocomplete="off">
+        <button type="submit" class="lock-submit" title="Unlock"><img class="ui-ico sm" src="assets/icons/ui/chevron-right.svg" alt=""></button>
+      </form>
+      <div class="lock-alert-banner" id="lockAlertBanner"></div>
+      <div class="lock-cartridges" id="lockModes">
+        <button type="button" class="lock-cart on" data-unlock="desktop">Desktop</button>
+        <button type="button" class="lock-cart" data-unlock="gaming">Gaming</button>
+        <button type="button" class="lock-cart" data-unlock="energy">Energy</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lock-right-bar">
+    <button class="pill-btn" id="lockOobeBtn" onclick="openOobe(0)" title="Replay First-Boot Welcome Screen"><img class="ui-ico sm" src="assets/icons/ui/sparkles.svg" alt="">Welcome</button>
+    <div class="pill-btn mono"><img class="ui-ico sm" src="assets/icons/ui/wifi.svg" alt=""><img class="ui-ico sm" src="assets/icons/ui/battery-charging.svg" alt="">94%</div>
+    <button class="pill-btn" id="lockReplay"><img class="ui-ico sm" src="assets/icons/ui/rotate-ccw.svg" alt="">Reboot</button>
+    <button class="pill-btn" id="lockSwitchOsBtn" onclick="openSwitchOs()"><img class="ui-ico sm" src="assets/icons/ui/layers.svg" alt="">Switch OS</button>
+    <button class="pill-btn" onclick="notify('Power','Shutting down VortexOS safely...')"><img class="ui-ico sm" src="assets/icons/ui/power.svg" alt="">Shut Down</button>
+  </div>
+</section>
+
+<!-- ==================== 3. MODE-SWITCH HANDOFF OVERLAY ==================== -->
+<div id="screen-transition">
+  <div class="handoff-pill">
+    <div class="handoff-spin"></div>
+    <div>
+      <div class="display" id="trTitle" style="font-size:14.5px;font-weight:700">Switching Mode</div>
+      <div class="mono" id="trSub" style="font-size:11.5px;color:var(--muted);margin-top:2px">Handing DRM session...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 4. VORTEXOS 2.0 "AETHER TACTILE" DESKTOP ==================== -->
+<section class="os-env" id="env-desktop">
+  <img class="desktop-wp" id="desktopWp" src="assets/wallpapers/nexus-dark.png" alt="">
+
+  <!-- Floating 3-Pill Top HUD + Expandable Dynamic Hardware Island -->
+  <div class="top-hud">
+    <!-- Left Breadcrumb Pill -->
+    <div class="hud-capsule">
+      <button class="hud-btn-mini" onclick="toggleCmdPalette(true)" title="Vortex Spotlight (Ctrl+K)">
+        <svg width="14" height="14" viewBox="-16 -16 32 32" fill="#F5F6FA">
+          <path id="hb0" d="M0-15 13-7.5 5-3 0-6-8-1.5-13-7.5Z"/>
+          <use href="#hb0" transform="rotate(120)"/>
+          <use href="#hb0" transform="rotate(240)"/>
+        </svg>
+        <strong id="hudAppName">Desktop</strong>
+      </button>
+      <span style="color:var(--dim)">/</span>
+      <span id="hudCrumb" style="color:var(--muted)">Aether Workspace</span>
+    </div>
+
+    <!-- Center Morphing Vortex Dynamic Hardware Island -->
+    <div class="vortex-island" id="vortexIsland">
+      <div class="island-compact" id="islandToggle" title="Click to expand Vortex Hardware Island">
+        <span class="pulse-dot"></span>
+        <span class="mono" id="islandClock">13:34</span>
+        <span style="color:var(--dim)">·</span>
+        <span style="color:var(--muted);font-size:11.5px" id="islandDate">Wed Dec 23</span>
+      </div>
+      <div class="island-expanded">
+        <div class="island-modes">
+          <button class="island-mbtn" onclick="collapseIsland();transitionToMode('gaming')"><img class="ui-ico sm" src="assets/icons/ui/gamepad-2.svg" alt="">Gaming</button>
+          <button class="island-mbtn on"><img class="ui-ico sm" src="assets/icons/ui/monitor.svg" alt="">Desktop</button>
+          <button class="island-mbtn" onclick="collapseIsland();transitionToMode('energy')"><img class="ui-ico sm" src="assets/icons/ui/zap.svg" alt="">Energy</button>
+        </div>
+        <div class="island-stats mono">
+          <div class="is-stat"><small>Iris Xe 80 EU</small><strong id="isDrv">i915 · 56 °C</strong></div>
+          <div class="is-stat"><small>Package</small><strong>15.2 W · scx</strong></div>
+          <div class="is-stat"><small>Waydroid 3D</small><strong id="isWd">Ready</strong></div>
+        </div>
+        <div class="island-io-row" id="islandAudioRow"></div>
+        <div class="island-io-row" id="islandBtRow"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <button class="btn-soft" style="font-size:11px;padding:4px 10px" onclick="collapseIsland();toggleCmdPalette(true)">Spotlight (Ctrl+K)</button>
+          <button class="btn-soft" style="font-size:11px;padding:4px 10px" onclick="collapseIsland();toggleMissionControl()">Mission Control (F3)</button>
+          <button class="btn-soft" style="font-size:11px;padding:4px 10px" onclick="collapseIsland();lockScreenNow()">Lock</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Tactile Hardware Capsule -->
+    <div class="hud-capsule">
+      <button class="hud-btn-mini hud-axis-pill" id="hudAxisBtn" onclick="axisCompanion?.toggleSummon()" title="Axis Background Assistant (Desktop Mode) — Click to summon">
+        <span class="axis-bg-dot"></span>
+        <span class="mono" style="font-size:10.5px;letter-spacing:0.06em">AXIS</span>
+      </button>
+      <button class="hud-btn-mini" onclick="toggleCmdPalette(true)" title="Command Palette (Ctrl+K)"><img class="ui-ico sm" src="assets/icons/ui/search.svg" alt=""></button>
+      <button class="hud-btn-mini" onclick="toggleMissionControl()" title="Mission Control (F3)"><img class="ui-ico sm" src="assets/icons/ui/layout-grid.svg" alt=""></button>
+      <button class="hud-btn-mini" id="cdToggle" title="Tactile Control Deck">
+        <img class="ui-ico sm" src="assets/icons/ui/wifi.svg" alt="">
+        <img class="ui-ico sm" id="hudVolIco" src="assets/icons/ui/volume-2.svg" alt="">
+        <span class="mono" style="font-size:11.5px;color:#F5F6FA">94%</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Desktop Stage -->
+  <div class="desktop-stage" id="desktopStage">
+    <div class="snap-ghost" id="snapGhost"></div>
+
+    <!-- Live ~/Desktop Folder & File Icon Grid (Synced with Konsole & Files) -->
+    <div class="desktop-icons" id="desktopIcons" aria-label="Desktop Files"></div>
+
+    <!-- Floating Bespoke OS Windows Layer -->
+    <div id="winLayer"></div>
+
+    <!-- The Spine Floating Bottom Titanium Capsule -->
+    <div class="spine-dock" id="spineDock"></div>
+  </div>
+
+  <!-- Tactile Control Deck Popover -->
+  <div class="popover" id="controlDeck">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong class="display" style="font-size:13.5px">Tactile Control Deck</strong>
+      <button class="btn-soft" style="padding:3px 9px;font-size:11px" onclick="closePopovers();lockScreenNow()">Lock</button>
+    </div>
+    <div class="cc-grid">
+      <button class="cc-tile on" onclick="this.classList.toggle('on');audio.tick();notify('Wi-Fi','Vortex-5G (Wi-Fi 6)')"><img class="ui-ico" src="assets/icons/ui/wifi.svg" alt=""><div><strong>Wi-Fi</strong><small>Vortex-5G</small></div></button>
+      <button class="cc-tile on" onclick="this.classList.toggle('on');audio.tick();notify('Bluetooth','DualSense Ready')"><img class="ui-ico" src="assets/icons/ui/bluetooth.svg" alt=""><div><strong>Controller</strong><small>DualSense</small></div></button>
+      <button class="cc-tile on" id="cdWd" onclick="toggleWaydroid()"><img class="ui-ico" src="assets/icons/ui/smartphone.svg" alt=""><div><strong>Waydroid</strong><small id="cdWdSub">Hardware 3D</small></div></button>
+      <button class="cc-tile on" id="cdSnd" onclick="toggleSounds()"><img class="ui-ico" id="cdSndIco" src="assets/icons/ui/volume-2.svg" alt=""><div><strong>UI Audio</strong><small id="cdSndSub">On</small></div></button>
+    </div>
+    <div class="cc-slider">
+      <label><span>Display Brightness</span><span class="mono" id="cdBriLbl">94%</span></label>
+      <input type="range" min="35" max="100" value="94" oninput="setBrightness(this.value)">
+    </div>
+    <div class="cc-slider">
+      <label><span>PipeWire Volume</span><span class="mono" id="cdVolLbl">75%</span></label>
+      <input type="range" min="0" max="100" value="75" oninput="document.getElementById('cdVolLbl').textContent=this.value+'%'">
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn-soft" style="flex:1" onclick="closePopovers();cycleWallpaper()">Next Wallpaper</button>
+      <button class="btn-pri" style="flex:1" onclick="closePopovers();openApp('settings')">Settings</button>
+    </div>
+  </div>
+
+  <!-- Circular Radial Action Wheel (Right-Click Anywhere on Desktop!) -->
+  <div id="radialWheel" aria-label="Radial Action Wheel">
+    <div class="rw-ring"></div>
+    <div class="rw-hub"><strong id="rwTitle">VortexOS</strong><small id="rwSub">Right-Click Wheel</small></div>
+  </div>
+
+  <!-- Universal Vortex Spotlight / Command Palette (Ctrl+K) -->
+  <div id="cmdPaletteVeil">
+    <div class="cmd-box">
+      <div class="cmd-head">
+        <img class="ui-ico" src="assets/icons/ui/search.svg" alt="">
+        <input id="cmdInput" placeholder="Search games, apps, settings, or type > gaming, > driver xe, > lock...">
+        <span class="mono" style="font-size:10.5px;color:var(--dim)">ESC</span>
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- Mission Control Exposé (F3) -->
+  <div id="missionControl">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div class="display" style="font-size:20px;font-weight:700">Mission Control</div><div style="font-size:12px;color:var(--muted)">Select a window to focus or press F3 / Esc</div></div>
+      <button class="btn-soft" onclick="toggleMissionControl(false)">Done</button>
+    </div>
+    <div class="mc-grid" id="mcGrid"></div>
+  </div>
+</section>
+
+<!-- ==================== 5. 3D PERSPECTIVE COVER-FLOW GAMING CONSOLE ==================== -->
+<section class="os-env" id="env-gaming">
+  <img class="gm-parallax" id="gmHeroImg" src="assets/games/cyberpunk2077/hero.jpg" alt="">
+  <div class="gm-scrim"></div>
+
+  <nav class="gm-spine" id="gmSpine"></nav>
+
+  <div class="gm-body">
+    <div class="gm-top">
+      <div class="pill-btn mono"><span class="pulse-dot"></span><span>GAMESCOPE · scx_lavd · /dev/ntsync</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="pill-btn" onclick="transitionToMode('desktop')"><img class="ui-ico sm" src="assets/icons/ui/monitor.svg" alt="">Desktop</button>
+        <button class="pill-btn" onclick="transitionToMode('energy')"><img class="ui-ico sm" src="assets/icons/ui/zap.svg" alt="">Energy</button>
+        <button class="pill-btn" onclick="toggleQuickHud()"><img class="ui-ico sm" src="assets/icons/ui/sliders-horizontal.svg" alt="">Quick HUD</button>
+        <span class="pill-btn mono" id="gmClock">13:34</span>
+      </div>
+    </div>
+
+    <div class="gm-stage" id="gmStage"></div>
+    <div class="coverflow" id="gmCoverFlow"></div>
+  </div>
+</section>
+
+<!-- Gaming Quick HUD (Per-Game Profile + Universal Vulkan Upscaler + Audio/BT Switcher) -->
+<aside id="quickHud">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <div style="min-width:0">
+      <strong class="display" style="font-size:16.5px;display:block">Quick HUD</strong>
+      <span class="mono" id="qhGameBadge" style="font-size:10.5px;color:#8FA8FF;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">PROFILE · Cyberpunk 2077</span>
+    </div>
+    <div style="display:flex;gap:6px;flex:none">
+      <button class="btn-soft" id="qhResetProf" style="display:none;font-size:11px;padding:5px 9px" onclick="resetCurrentGameProfile()">Reset</button>
+      <button class="btn-soft" onclick="toggleQuickHud(false)">Close</button>
+    </div>
+  </div>
+  <div class="card-group">
+    <div class="cg-row"><div class="cg-lbl"><strong>Resolution Upscaler</strong><small id="qhUpsSub">Open Vulkan · Works on Intel, AMD & NVIDIA</small></div><div class="seg-ctl" id="qhUps"></div></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>Per-Game FPS Cap</strong><small>Gamescope frame pacer</small></div><div class="seg-ctl" id="qhFps"></div></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>MangoHud Overlay</strong><small>In-game telemetry level</small></div><div class="seg-ctl" id="qhMh"></div></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>Power / TDP Bias</strong><small>CPU/GPU wattage curve</small></div><div class="seg-ctl" id="qhTdp"></div></div>
+    <div class="cg-row" id="qhRuntimeRow"><div class="cg-lbl"><strong id="qhRtLbl">Proton Version</strong><small id="qhRtSub">Windows compatibility layer</small></div><div class="seg-ctl" id="qhRt"></div></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>Live Oscilloscope</strong><small>Real-time frametime graph</small></div><button class="sw on" id="qhOsc" onclick="state.osc=!state.osc;audio.tick();renderGaming()"></button></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>Intel Iris Xe Driver</strong><small id="qhDrvSub">i915 (stable)</small></div><div class="seg-ctl" id="qhDrv"></div></div>
+  </div>
+  <div class="card-group">
+    <div class="cg-row"><div class="cg-lbl"><strong>Audio Output (In-Game)</strong><small id="qhAudioSub">PipeWire default sink</small></div><div class="io-chip-row" id="qhAudioList"></div></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>Bluetooth Devices</strong><small>1-click connect / disconnect</small></div><div class="io-chip-row" id="qhBtList"></div></div>
+    <div class="cg-row"><div class="cg-lbl"><strong>Waydroid Container</strong><small id="qhWdSub">Hardware 3D</small></div><button class="btn-soft" id="qhWdBtn" onclick="toggleWaydroid()">Freeze</button></div>
+  </div>
+  <button class="btn-danger" id="qhSwitchOsBtn" style="width:100%;padding:11px" onclick="openSwitchOs()">Switch OS (Dual / Multi-Boot)</button>
+</aside>
+
+<!-- ==================== 6. ECO HORIZON ENERGY SAVE ==================== -->
+<section class="os-env" id="env-energy">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img class="ui-ico lg" src="assets/icons/ui/battery-charging.svg" alt="">
+      <strong class="display" style="font-size:16px">VortexOS Eco Horizon</strong>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="pill-btn" onclick="transitionToMode('desktop')">Return to Desktop</button>
+      <button class="pill-btn" onclick="transitionToMode('gaming')">Gaming Mode</button>
+      <button class="pill-btn" onclick="lockScreenNow()">Lock</button>
+    </div>
+  </div>
+
+  <div class="eco-card">
+    <div class="eco-ring-wrap">
+      <svg width="184" height="184" viewBox="0 0 184 184" style="position:absolute;inset:0">
+        <circle cx="92" cy="92" r="80" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+        <circle cx="92" cy="92" r="80" fill="none" stroke="#2DD4A0" stroke-width="10" stroke-linecap="round" stroke-dasharray="502" stroke-dashoffset="180" transform="rotate(-90 92 92)"/>
+      </svg>
+      <div class="eco-ring-lbl"><strong>64%</strong><small class="mono">6h 42m · 7.8 W</small></div>
+    </div>
+    <div class="eco-guards">
+      <div class="eco-g"><small>CPU Scheduler</small><strong>scx_lavd · Powersave</strong></div>
+      <div class="eco-g"><small>Android Container</small><strong id="ecoWdLbl">Waydroid Frozen (0 W)</strong></div>
+      <div class="eco-g"><small>Intel Turbo & ASPM</small><strong>Turbo Off · SuperSave</strong></div>
+      <div class="eco-g"><small>Display & Cap</small><strong>60 Hz · 55% · 30 FPS</strong></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="display" style="font-size:17px;font-weight:700;margin-bottom:8px">Low-Wattage Unplugged Games</div>
+    <div class="coverflow" id="ecoCoverFlow"></div>
+  </div>
+</section>
+
+<!-- Switch OS Modal (Universal UEFI Multi-Boot Picker: Windows / Linux / macOS / Firmware) -->
+<div id="switchOsVeil">
+  <div class="switch-os-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <div class="display" style="font-size:17px;font-weight:700">Switch OS</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px">One-time reboot via UEFI BootNext — VortexOS remains your default OS.</div>
+      </div>
+      <button class="btn-soft" onclick="closeSwitchOs()" style="padding:6px 11px">Close</button>
+    </div>
+    <div class="os-list" id="switchOsList"></div>
+  </div>
+</div>
+
+<!-- Lock Screen Face Scanner Modal (2nd Biometric Option) -->
+<div id="faceScanModal" aria-label="Axis Face Scanner">
+  <div class="face-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div>
+        <div class="display" style="font-size:16px;font-weight:700">Axis Face Scanner</div>
+        <div class="mono" style="font-size:11px;color:var(--muted)" id="faceScanStatus">Align face inside reticle to verify owner</div>
+      </div>
+      <button class="btn-soft" id="faceScanCloseBtn" onclick="closeFaceScannerModal()" style="padding:5px 10px">Close</button>
+    </div>
+    <div class="face-cam-box">
+      <video id="faceScanVideo" autoplay playsinline muted></video>
+      <div class="face-reticle">
+        <span class="hl-corner tl"></span><span class="hl-corner tr"></span>
+        <span class="hl-corner bl"></span><span class="hl-corner br"></span>
+        <div class="face-scan-beam"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+      <button class="btn-pri" id="faceScanActionBtn" onclick="verifyLiveFaceScan()">Scan &amp; Unlock</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-soft" style="font-size:11px;padding:5px 9px" onclick="simulateFaceScanResult(true)">Sim Owner Match</button>
+        <button class="btn-danger" style="font-size:11px;padding:5px 9px" onclick="simulateFaceScanResult(false)">Sim Intruder</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AXIS: Active in Desktop Mode AND Lock Screen (Security Sentinel); hidden until summoned -->
+<div class="axis-companion" id="axisCompanion" aria-label="Axis AI Companion">
+  <div class="axis-bubble" id="axisBubble">
+    <div class="axis-bhead">
+      <span class="axis-status mono" id="axisStatus" data-mood="sleeping">STANDBY · DESKTOP+LOCK</span>
+      <button class="axis-mic-btn" id="axisMicBtn" onclick="axisCompanion?.toggleMic()">Arm Wake Mic</button>
+      <button class="wc-btn" style="width:22px;height:20px;font-size:11px" onclick="axisCompanion?.dismiss()" title="Dismiss Axis to Background">×</button>
+    </div>
+    <div class="axis-row you"><span class="axis-who mono">YOU</span><div class="axis-msg" id="axisYouText">Standing by...</div></div>
+    <div class="axis-row ai"><span class="axis-who mono">AXIS</span><div class="axis-msg" id="axisReplyText">Standing by.</div></div>
+    <div class="axis-bfoot">
+      <span class="mono" id="axisActionTag" style="font-size:10px;color:#8FA8FF;line-height:1.3;flex:1;min-width:0">Background Standby · Desktop &amp; Lock Screen</span>
+      <button class="btn-soft" style="font-size:10px;padding:3px 8px;flex:none" onclick="openAxisSetupFromBubble()">Axis Setup</button>
+    </div>
+  </div>
+  <button class="axis-sprite-btn" id="axisSpriteBtn" title="Axis · Drag to move · Click to toggle bubble">
+    <canvas id="axisCanvas" width="24" height="24"></canvas>
+    <span class="axis-name-pill mono">AXIS</span>
+  </button>
+</div>
+
+<!-- Axis's Own Animated Desktop Cursor & Element Targeting Highlighter -->
+<div id="axisHighlight" aria-hidden="true">
+  <span class="hl-corner tl"></span><span class="hl-corner tr"></span>
+  <span class="hl-corner bl"></span><span class="hl-corner br"></span>
+  <div class="hl-tag mono" id="axisHighlightTag">AXIS</div>
+</div>
+<div id="axisClickRipple" aria-hidden="true"></div>
+<div id="axisCursor" aria-hidden="true">
+  <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path d="M1 1h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H7v1h1v2H6v-2H5v-1H4v1H3v1H1V1z" fill="#07090F"/>
+    <path d="M2 2h1v1h1v1h1v1h1v1h1v1h1v1H6v1h1v1H6v-1H5V9H4v1H3v1H2V2z" fill="#5E8BFF"/>
+    <rect x="2" y="2" width="1" height="5" fill="#F5F6FA"/>
+  </svg>
+  <span class="axis-cur-lbl mono" id="axisCursorLbl">Axis</span>
+</div>
+
+<!-- Live Notification Toast / Persistent Action Card -->
+<div id="liveNotif" role="status" aria-live="polite">
+  <img class="ui-ico" src="assets/icons/ui/sparkles.svg" alt="">
+  <div style="min-width:0;flex:1">
+    <div class="ln-head">
+      <strong id="lnTitle" style="font-size:12.5px">VortexOS</strong>
+      <button class="ln-close" id="lnClose" type="button" title="Dismiss notification" aria-label="Dismiss notification">×</button>
+    </div>
+    <span id="lnBody" style="display:block;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px">Ready</span>
+    <div class="ln-actions" id="lnActions"></div>
+  </div>
+</div>
+
+<script src="vortexos-shell.js?v=20261224s"></script>
+<script src="vortexos-axis.js?v=20261224s"></script>
+<script src="vortexos-os.js?v=20261224s"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "VortexOS"
+      }
+    ],
+    "Id": "VortexOS",
+    "License": "MIT",
+    "Name": "VortexOS Orbital Obsidian"
+  }
+}

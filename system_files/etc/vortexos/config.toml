@@ -1,0 +1,50 @@
+# VortexOS Core System Configuration
+
+[os]
+name = "VortexOS"
+theme = "cyberpunk-indigo"
+
+[modes]
+# Power-aware boot: AC -> gaming, Battery -> energysave
+boot_policy = "power-aware"
+ac_default_mode = "gaming"
+battery_default_mode = "energysave"
+# Prevent sudden session kick if AC is unplugged mid-game; switch power profile only
+auto_switch_session_on_power_change = false
+auto_switch_power_profile_on_ac_change = true
+freeze_waydroid_in_energysave = true
+
+[gaming]
+compositor = "gamescope"
+default_fsr = true
+default_fps_limit = 0
+energysave_fps_limit = 40
+mangohud_default = false
+proton_ntsync = true
+
+[gpu]
+# Automatically adapts to Intel Iris Xe/Arc, AMD, NVIDIA, and Hybrid laptops
+auto_probe = true
+# Stable default for Intel Gen12 Iris Xe; user can switch to "xe" from QuickMenu
+intel_gen12_preferred_driver = "i915"
+# Enable gamescope FSR scaling preset by default on integrated GPUs (e.g. Iris Xe 80 EU)
+auto_fsr_on_igpu = true
+
+[android]
+runtime = "waydroid"
+image_type = "GAPPS"
+# Auto-pick libhoudini on Intel CPUs, libndk on AMD CPUs during guided first-boot setup
+arm_translator = "auto"
+touch_mapper = "xtmapper"
+
+[boot]
+# "auto": show 5s OS picker when dual/multi-booted, auto-hide on single-boot
+# "show": always show 5s OS picker | "hide": always skip menu (use Lock Screen Switch OS)
+menu_policy = "auto"
+timeout_seconds = 5
+auto_hide_single_boot = true
+
+[windows]
+prefix_root = "~/Games/VortexPrefixes"
+proton_default = "GE-Proton"
+enable_uefi_reboot_helper = true

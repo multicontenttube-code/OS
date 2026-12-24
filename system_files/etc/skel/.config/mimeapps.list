@@ -1,0 +1,6 @@
+[Default Applications]
+application/x-ms-dos-executable=vortex-windows-run.desktop
+application/x-msdownload=vortex-windows-run.desktop
+application/x-msi=vortex-windows-run.desktop
+application/vnd.microsoft.portable-executable=vortex-windows-run.desktop
+application/vnd.android.package-archive=vortex-android-apk.desktop

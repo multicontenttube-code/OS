@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "VortexOS"
+      }
+    ],
+    "Description": "VortexOS Normal Mode Desktop — spatial obsidian glass, slim floating top bar, and bottom gaming dock",
+    "Id": "org.vortexos.desktop",
+    "License": "MIT",
+    "Name": "VortexOS Desktop"
+  }
+}

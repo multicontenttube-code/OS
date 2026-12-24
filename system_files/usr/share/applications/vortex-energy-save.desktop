@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=VortexOS Energy Save Mode
+Comment=Cap clocks, freeze idle Android Waydroid container, and maximize battery life
+Exec=/usr/bin/vortex-mode energysave
+Icon=battery-good
+Terminal=false
+Type=Application
+Categories=System;Utility;

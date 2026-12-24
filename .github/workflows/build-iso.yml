@@ -1,0 +1,110 @@
+name: Build Bootable VortexOS ISO & VM Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'GPU image variant to build'
+        required: true
+        default: 'open'
+        type: choice
+        options:
+          - open
+          - nvidia
+          - all
+      output_type:
+        description: 'Bootable artifact format (anaconda-iso works in Rufus, balenaEtcher & VirtualBox)'
+        required: true
+        default: 'anaconda-iso'
+        type: choice
+        options:
+          - anaconda-iso
+          - qcow2
+      build_oci_inline:
+        description: 'Build OCI image inline before ISO (use on first run before GHCR image exists)'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build-bootable:
+    name: Build ${{ inputs.output_type }} (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(inputs.variant == 'all' && '["open","nvidia"]' || format('["{0}"]', inputs.variant)) }}
+
+    steps:
+      - name: Maximize runner disk space for bootc ISO assembly
+        run: |
+          sudo swapoff -a || true
+          sudo rm -rf /mnt/swapfile /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker system prune -af || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve OCI image reference
+        id: meta
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${OWNER}/vortexos-${{ matrix.variant }}:latest" >> "$GITHUB_OUTPUT"
+          if [ "${{ matrix.variant }}" = "nvidia" ]; then
+            echo "base=ghcr.io/ublue-os/bazzite-nvidia-open:stable" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=ghcr.io/ublue-os/bazzite:stable" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build or pull VortexOS OCI image into root Podman storage
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.build_oci_inline }}" = "true" ]; then
+            sudo podman build \
+              --build-arg BASE_IMAGE="${{ steps.meta.outputs.base }}" \
+              --build-arg VARIANT="${{ matrix.variant }}" \
+              --build-arg VORTEX_VERSION="2.0.0-${GITHUB_SHA::7}" \
+              -t "${{ steps.meta.outputs.image }}" \
+              -f Containerfile .
+          else
+            echo "${GHCR_TOKEN}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+            sudo podman pull "${{ steps.meta.outputs.image }}"
+          fi
+
+      - name: Build bootable hybrid UEFI/BIOS ISO via bootc-image-builder
+        run: |
+          mkdir -p output
+          CFG_FILE="iso-config.toml"
+          if [ "${{ inputs.output_type }}" = "qcow2" ]; then
+            CFG_FILE="qcow2-config.toml"
+          fi
+          sudo podman run --rm --privileged \
+            --security-opt label=type:unconfined_t \
+            -v "${PWD}/${CFG_FILE}:/config.toml:ro" \
+            -v "${PWD}/output:/output" \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type "${{ inputs.output_type }}" \
+            --config /config.toml \
+            --local \
+            "${{ steps.meta.outputs.image }}"
+          if [ -f output/bootiso/install.iso ]; then
+            mv output/bootiso/install.iso "output/vortexos-2.0-${{ matrix.variant }}.iso"
+            rmdir output/bootiso || true
+          fi
+          (cd output && sha256sum * > SHA256SUMS.txt)
+          ls -lhR output/
+
+      - name: Upload bootable VortexOS artifact (Rufus / balenaEtcher / VirtualBox)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortexos-${{ matrix.variant }}-${{ inputs.output_type }}
+          path: output/
+          compression-level: 0
+          retention-days: 14

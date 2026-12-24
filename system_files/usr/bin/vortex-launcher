@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""vortex-launcher — Entrypoint for the VortexOS Unified 3-Platform Qt6/QML Launcher."""
+
+from __future__ import annotations
+
+import sys
+
+sys.path.insert(0, "/usr/lib/vortexos/site-packages")
+sys.path.insert(0, "/usr/lib/vortexos")
+from vortex_launcher.app import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

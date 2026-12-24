@@ -1,0 +1,27 @@
+// Allow local wheel users to switch VortexOS modes, sched_ext schedulers (scx_loader),
+// Intel i915/xe driver kargs, GRUB boot picker policy, and Switch OS without password prompts.
+polkit.addRule(function(action, subject) {
+    if (!subject.isInGroup("wheel")) {
+        return;
+    }
+    var allowed = [
+        "org.freedesktop.systemd1.manage-units",
+        "org.freedesktop.login1.reboot",
+        "org.freedesktop.login1.power-off",
+        "com.redhat.tuned.control",
+        "org.scx.Loader.StartScheduler",
+        "org.scx.Loader.SwitchScheduler",
+        "org.scx.Loader.StopScheduler",
+        "org.projectatomic.rpmostree1.bootconfig",
+        "org.projectatomic.rpmostree1.rollback"
+    ];
+    if (allowed.indexOf(action.id) >= 0 || action.id.indexOf("org.scx.Loader") === 0) {
+        return polkit.Result.YES;
+    }
+    if (action.id === "org.freedesktop.policykit.exec") {
+        var prog = action.lookup("program");
+        if (prog === "/usr/bin/vortex-boot-menu" || prog === "/usr/bin/vortex-reboot-windows") {
+            return polkit.Result.YES;
+        }
+    }
+});

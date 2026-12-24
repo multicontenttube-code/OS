@@ -1,0 +1,16 @@
+[Plugins]
+blurEnabled=true
+contrastEnabled=true
+slideEnabled=true
+scaleEnabled=true
+
+[Effect-blur]
+BlurStrength=11
+NoiseStrength=3
+
+[Windows]
+Placement=Centered
+BorderlessMaximizedWindows=false
+
+[Wayland]
+EnablePrimarySelection=true

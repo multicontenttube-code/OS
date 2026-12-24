@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# vortex-android-setup — Guided Waydroid GAPPS + ARM translation (libhoudini/libndk)
+# + xtmapper touch mapping + .apk/.xapk sideload installer for VortexOS
+set -euo pipefail
+
+WAYDROID_SCRIPT_DIR="${HOME}/.local/share/vortexos/waydroid_script"
+
+detect_arm_translator() {
+    if grep -qi "GenuineIntel" /proc/cpuinfo 2>/dev/null; then
+        echo "libhoudini"
+    elif grep -qi "AuthenticAMD" /proc/cpuinfo 2>/dev/null; then
+        echo "libndk"
+    else
+        echo "libhoudini"
+    fi
+}
+
+cmd_init() {
+    local translator="${1:-auto}"
+    if [ "${translator}" = "auto" ]; then
+        translator="$(detect_arm_translator)"
+    fi
+
+    # Ensure binder_linux module, IP forwarding, and firewalld trust waydroid0 for internet access
+    sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" || true
+    sudo sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
+    if command -v firewall-cmd >/dev/null 2>&1; then
+        sudo firewall-cmd --zone=trusted --add-interface=waydroid0 --permanent || true
+        sudo firewall-cmd --zone=public --add-masquerade --permanent || true
+        sudo firewall-cmd --zone=FedoraWorkstation --add-masquerade --permanent || true
+        sudo firewall-cmd --reload || true
+    fi
+
+    echo "==> [VortexOS Android] Initializing Waydroid (LineageOS + Google Play Store GAPPS)..."
+    sudo waydroid init -s GAPPS -f
+    sudo systemctl enable --now waydroid-container.service
+
+    # Apply VortexOS GPU probe properties (e.g. safe fallback on NVIDIA-only desktops)
+    if command -v vortex-gpu-probe >/dev/null 2>&1; then
+        sudo vortex-gpu-probe >/dev/null || true
+    fi
+
+    echo "==> [VortexOS Android] Fetching ARM64->x86_64 translation layer (${translator})..."
+    mkdir -p "$(dirname "${WAYDROID_SCRIPT_DIR}")"
+    if [ ! -d "${WAYDROID_SCRIPT_DIR}" ]; then
+        git clone --depth=1 https://github.com/casualsnek/waydroid_script.git "${WAYDROID_SCRIPT_DIR}"
+    else
+        git -C "${WAYDROID_SCRIPT_DIR}" pull --ff-only || true
+    fi
+
+    python3 -m venv "${WAYDROID_SCRIPT_DIR}/.venv"
+    "${WAYDROID_SCRIPT_DIR}/.venv/bin/pip" install -q -r "${WAYDROID_SCRIPT_DIR}/requirements.txt"
+    sudo "${WAYDROID_SCRIPT_DIR}/.venv/bin/python" "${WAYDROID_SCRIPT_DIR}/main.py" install "${translator}"
+
+    echo "==> [VortexOS Android] Enabling gamepad passthrough, clipboard sync & shared ~/Downloads mount..."
+    waydroid prop set persist.waydroid.multi_windows true || true
+    waydroid prop set persist.waydroid.udev true || true
+    waydroid prop set persist.waydroid.uevent true || true
+    if [ -d "${HOME}/Downloads" ] && [ -d /var/lib/waydroid/data/media/0/Download ]; then
+        if ! mountpoint -q /var/lib/waydroid/data/media/0/Download 2>/dev/null; then
+            sudo mount --bind "${HOME}/Downloads" /var/lib/waydroid/data/media/0/Download || true
+        fi
+    fi
+
+    # Warn cleanly if SELinux logged recent Waydroid/nft denials
+    if command -v ausearch >/dev/null 2>&1; then
+        if sudo ausearch -m AVC -ts recent 2>/dev/null | grep -qiE "waydroid|nft"; then
+            echo "    [Notice] SELinux AVC denials detected for Waydroid/nft. Run 'sudo ausearch -c nft --raw | audit2allow -M waydroid-nft && sudo semodule -i waydroid-nft.pp' if networking is blocked."
+        fi
+    fi
+
+    echo "==> [VortexOS Android] Checking xtmapper (keyboard/gamepad-to-touch mapper)..."
+    if ! command -v xtmapper >/dev/null 2>&1; then
+        echo "    Tip: Install xtmapper from https://github.com/Xtr126/XtMapper or Flatpak/APK inside Waydroid for touch-only games."
+    fi
+
+    echo ""
+    echo "==> Setup complete! To certify Google Play Store (one-time):"
+    echo "    1. Run: sudo waydroid shell -- sh -c \"ANDROID_RUNTIME_ROOT=/apex/com.android.runtime ANDROID_DATA=/data ANDROID_TZDATA_ROOT=/apex/com.android.tzdata ANDROID_I18N_ROOT=/apex/com.android.i18n sqlite3 /data/data/com.google.android.gsf/databases/gservices.db \\\"select * from main where name = 'android_id';\\\"\""
+    echo "    2. Register the printed ID at: https://www.google.com/android/uncertified/"
+    echo "    3. Restart Waydroid: waydroid session stop && waydroid session start"
+}
+
+cmd_install_apk() {
+    local target="${1:-}"
+    if [ -z "${target}" ] || [ ! -f "${target}" ]; then
+        echo "Usage: vortex-android-setup install-apk <path-to.apk|.xapk>" >&2
+        exit 1
+    fi
+
+    # Ensure container and session are running
+    sudo systemctl start waydroid-container.service || true
+    if ! waydroid status 2>/dev/null | grep -qi "RUNNING"; then
+        nohup waydroid session start >/dev/null 2>&1 &
+        sleep 4
+    fi
+
+    case "${target,,}" in
+        *.apk)
+            echo "==> Installing APK into Waydroid: ${target}"
+            waydroid app install "${target}"
+            ;;
+        *.xapk)
+            echo "==> Extracting and installing XAPK bundle: ${target}"
+            local tmpdir
+            tmpdir="$(mktemp -d)"
+            trap 'rm -rf "${tmpdir}"' EXIT
+            unzip -q "${target}" -d "${tmpdir}"
+            shopt -s nullglob
+            local apks=("${tmpdir}"/*.apk)
+            if [ "${#apks[@]}" -eq 0 ]; then
+                echo "Error: No .apk files found inside ${target}" >&2
+                exit 1
+            fi
+            for apk in "${apks[@]}"; do
+                echo "    Installing split/base APK: $(basename "${apk}")"
+                waydroid app install "${apk}"
+            done
+            if [ -d "${tmpdir}/Android/obb" ]; then
+                echo "    Copying OBB game assets into Waydroid storage..."
+                sudo mkdir -p /var/lib/waydroid/data/media/0/Android/obb
+                sudo cp -a "${tmpdir}/Android/obb/." /var/lib/waydroid/data/media/0/Android/obb/
+            fi
+            ;;
+        *)
+            echo "Error: Unsupported Android package format (expected .apk or .xapk)." >&2
+            exit 1
+            ;;
+    esac
+}
+
+cmd_launch() {
+    local pkg="${1:-}"
+    if [ -z "${pkg}" ]; then
+        echo "Usage: vortex-android-setup launch <android.package.name>" >&2
+        exit 1
+    fi
+    sudo systemctl start waydroid-container.service 2>/dev/null || true
+    if ! waydroid status 2>/dev/null | grep -qi "RUNNING"; then
+        nohup waydroid session start >/dev/null 2>&1 &
+        for _ in $(seq 1 12); do
+            sleep 1
+            if waydroid status 2>/dev/null | grep -qi "RUNNING"; then
+                break
+            fi
+        done
+    fi
+    exec waydroid app launch "${pkg}"
+}
+
+cmd_status() {
+    if command -v waydroid >/dev/null 2>&1; then
+        waydroid status || true
+    else
+        echo "Waydroid is not installed."
+    fi
+}
+
+case "${1:-}" in
+    init)
+        cmd_init "${2:-auto}"
+        ;;
+    install-apk)
+        cmd_install_apk "${2:-}"
+        ;;
+    launch)
+        cmd_launch "${2:-}"
+        ;;
+    status)
+        cmd_status
+        ;;
+    *)
+        echo "VortexOS Android (Waydroid) Manager"
+        echo "Usage:"
+        echo "  vortex-android-setup init [auto|libhoudini|libndk]   # First-boot GAPPS + ARM translation setup"
+        echo "  vortex-android-setup install-apk <file.apk|.xapk>    # 1-click sideload APK or XAPK bundle"
+        echo "  vortex-android-setup launch <package.name>           # Auto-start session & launch Android app"
+        echo "  vortex-android-setup status                          # Inspect Waydroid container state"
+        exit 1
+        ;;
+esac

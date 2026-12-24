@@ -1,0 +1,143 @@
+{
+  "icons": {
+    "apps": {
+      "files": "assets/icons/apps/files.svg",
+      "terminal": "assets/icons/apps/terminal.svg",
+      "browser": "assets/icons/apps/browser.svg",
+      "steam": "assets/icons/apps/steam.svg",
+      "heroic": "assets/icons/apps/heroic.svg",
+      "android": "assets/icons/apps/android.svg",
+      "playstore": "assets/icons/apps/playstore.svg",
+      "games": "assets/icons/apps/games.svg",
+      "settings": "assets/icons/apps/settings.svg",
+      "monitor": "assets/icons/apps/monitor.svg",
+      "folder": "assets/icons/apps/folder.svg",
+      "trash": "assets/icons/apps/trash.svg"
+    },
+    "ui": {
+      "wifi": "assets/icons/ui/wifi.svg",
+      "bluetooth": "assets/icons/ui/bluetooth.svg",
+      "volume-2": "assets/icons/ui/volume-2.svg",
+      "volume-x": "assets/icons/ui/volume-x.svg",
+      "battery-charging": "assets/icons/ui/battery-charging.svg",
+      "sun": "assets/icons/ui/sun.svg",
+      "lock": "assets/icons/ui/lock.svg",
+      "power": "assets/icons/ui/power.svg",
+      "rotate-ccw": "assets/icons/ui/rotate-ccw.svg",
+      "cpu": "assets/icons/ui/cpu.svg",
+      "monitor": "assets/icons/ui/monitor.svg",
+      "gamepad-2": "assets/icons/ui/gamepad-2.svg",
+      "smartphone": "assets/icons/ui/smartphone.svg",
+      "search": "assets/icons/ui/search.svg",
+      "sliders-horizontal": "assets/icons/ui/sliders-horizontal.svg",
+      "bell": "assets/icons/ui/bell.svg",
+      "layout-grid": "assets/icons/ui/layout-grid.svg",
+      "folder": "assets/icons/ui/folder.svg",
+      "terminal": "assets/icons/ui/terminal.svg",
+      "hard-drive": "assets/icons/ui/hard-drive.svg",
+      "shield": "assets/icons/ui/shield.svg",
+      "sparkles": "assets/icons/ui/sparkles.svg",
+      "chevron-right": "assets/icons/ui/chevron-right.svg",
+      "x": "assets/icons/ui/x.svg",
+      "play": "assets/icons/ui/play.svg",
+      "moon": "assets/icons/ui/moon.svg",
+      "zap": "assets/icons/ui/zap.svg",
+      "layers": "assets/icons/ui/layers.svg",
+      "refresh-cw": "assets/icons/ui/refresh-cw.svg",
+      "download": "assets/icons/ui/download.svg",
+      "check": "assets/icons/ui/check.svg",
+      "image": "assets/icons/ui/image.svg"
+    }
+  },
+  "wallpapers": [
+    {
+      "id": "nexus-dark",
+      "name": "Plasma Next Obsidian",
+      "path": "assets/wallpapers/nexus-dark.png"
+    },
+    {
+      "id": "flow",
+      "name": "Flow Waves",
+      "path": "assets/wallpapers/flow.jpg"
+    },
+    {
+      "id": "milky-way",
+      "name": "Milky Way",
+      "path": "assets/wallpapers/milky-way.png"
+    }
+  ],
+  "games": {
+    "cyberpunk2077": {
+      "appid": "1091500",
+      "title": "Cyberpunk 2077",
+      "platform": "windows",
+      "hero": "assets/games/cyberpunk2077/hero.jpg",
+      "capsule": "assets/games/cyberpunk2077/capsule.jpg",
+      "logo": "assets/games/cyberpunk2077/logo.png"
+    },
+    "eldenring": {
+      "appid": "1245620",
+      "title": "Elden Ring",
+      "platform": "windows",
+      "hero": "assets/games/eldenring/hero.jpg",
+      "capsule": "assets/games/eldenring/capsule.jpg",
+      "logo": "assets/games/eldenring/logo.png"
+    },
+    "hades2": {
+      "appid": "1145350",
+      "title": "Hades II",
+      "platform": "windows",
+      "hero": "assets/games/hades2/hero.jpg",
+      "capsule": "assets/games/hades2/capsule.jpg",
+      "logo": "assets/games/hades2/logo.png"
+    },
+    "gtav": {
+      "appid": "271590",
+      "title": "Grand Theft Auto V",
+      "platform": "windows",
+      "hero": "assets/games/gtav/hero.jpg",
+      "capsule": "assets/games/gtav/capsule.jpg",
+      "logo": "assets/games/gtav/logo.png"
+    },
+    "cs2": {
+      "appid": "730",
+      "title": "Counter-Strike 2",
+      "platform": "linux",
+      "hero": "assets/games/cs2/hero.jpg",
+      "capsule": "assets/games/cs2/capsule.jpg",
+      "logo": "assets/games/cs2/logo.png"
+    },
+    "hollowknight": {
+      "appid": "367520",
+      "title": "Hollow Knight",
+      "platform": "linux",
+      "hero": "assets/games/hollowknight/hero.jpg",
+      "capsule": "assets/games/hollowknight/capsule.jpg",
+      "logo": "assets/games/hollowknight/logo.png"
+    },
+    "celeste": {
+      "appid": "504230",
+      "title": "Celeste",
+      "platform": "linux",
+      "hero": "assets/games/celeste/hero.jpg",
+      "capsule": "assets/games/celeste/capsule.jpg",
+      "logo": "assets/games/celeste/logo.png"
+    },
+    "deadcells": {
+      "appid": "588650",
+      "title": "Dead Cells",
+      "platform": "android",
+      "hero": "assets/games/deadcells/hero.jpg",
+      "capsule": "assets/games/deadcells/capsule.jpg",
+      "logo": "assets/games/deadcells/logo.png"
+    },
+    "stardew": {
+      "appid": "413150",
+      "title": "Stardew Valley Mobile",
+      "platform": "android",
+      "hero": "assets/games/stardew/hero.jpg",
+      "capsule": "assets/games/stardew/capsule.jpg",
+      "logo": "assets/games/stardew/logo.png"
+    }
+  }
+}

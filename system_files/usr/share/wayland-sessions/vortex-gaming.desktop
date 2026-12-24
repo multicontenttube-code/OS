@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=VortexOS Gaming Mode
+Comment=Full-screen Gamescope session with the VortexOS Unified 3-Platform Launcher
+Exec=/usr/bin/vortex-session-gaming
+Type=Application
+DesktopNames=VortexOS;gamescope

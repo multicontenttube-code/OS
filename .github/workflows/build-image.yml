@@ -1,0 +1,99 @@
+name: Build VortexOS OCI Images
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  schedule:
+    # Weekly rebuild to pick up upstream kernel, Mesa, and Proton updates
+    - cron: '0 4 * * 0'
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  validate:
+    name: Validate Scripts & Core Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Syntax check shell & Python OS scripts
+        run: |
+          bash -n build_files/build.sh
+          bash -n build_files/cleanup.sh
+          bash -n scripts/build-iso-local.sh
+          bash -n system_files/usr/bin/vortex-session-gaming
+          bash -n system_files/usr/bin/vortex-android-setup
+          bash -n system_files/usr/bin/vortex-firstboot
+          python3 -m py_compile system_files/usr/bin/vortex-axis-voice system_files/usr/bin/vortex-boot-menu system_files/usr/bin/vortex-gpu-probe system_files/usr/bin/vortex-launcher system_files/usr/bin/vortex-mode system_files/usr/bin/vortex-reboot-windows system_files/usr/bin/vortex-windows-run
+
+      - name: Run VortexOS unit tests
+        run: python3 -m unittest discover -s tests -v
+
+  build:
+    name: Build VortexOS (${{ matrix.variant }})
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: open
+            base_image: ghcr.io/ublue-os/bazzite:stable
+          - variant: nvidia
+            base_image: ghcr.io/ublue-os/bazzite-nvidia-open:stable
+
+    steps:
+      - name: Maximize runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        id: meta
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${OWNER}/vortexos-${{ matrix.variant }}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry (Podman)
+        if: github.event_name != 'pull_request'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "${GHCR_TOKEN}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build OCI image with Podman
+        run: |
+          podman build \
+            --build-arg BASE_IMAGE="${{ matrix.base_image }}" \
+            --build-arg VARIANT="${{ matrix.variant }}" \
+            --build-arg VORTEX_VERSION="0.1.0-${GITHUB_SHA::7}" \
+            -t "${{ steps.meta.outputs.image }}:latest" \
+            -t "${{ steps.meta.outputs.image }}:${GITHUB_SHA::7}" \
+            -f Containerfile .
+
+      - name: Install Sigstore Cosign
+        if: github.event_name != 'pull_request'
+        uses: sigstore/cosign-installer@v3
+
+      - name: Push & Keyless-Sign OCI image on GHCR
+        if: github.event_name != 'pull_request'
+        run: |
+          podman push --digestfile /tmp/digest.txt "${{ steps.meta.outputs.image }}:latest"
+          podman push "${{ steps.meta.outputs.image }}:${GITHUB_SHA::7}"
+          DIGEST="$(cat /tmp/digest.txt)"
+          cosign sign --yes "${{ steps.meta.outputs.image }}@${DIGEST}"

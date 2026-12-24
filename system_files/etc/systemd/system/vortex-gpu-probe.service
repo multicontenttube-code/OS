@@ -1,0 +1,13 @@
+[Unit]
+Description=VortexOS Universal GPU / iGPU Auto-Adaptation Probe
+After=systemd-udevd.service
+Wants=systemd-udevd.service
+Before=vortex-power-boot.service display-manager.service waydroid-container.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vortex-gpu-probe
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
