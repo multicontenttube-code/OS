@@ -107,7 +107,6 @@ jobs:
             --type "${{ inputs.output_type }}" \
             --config /config.toml \
             --chown "$(id -u):$(id -g)" \
-            --local \
             "${{ steps.meta.outputs.image }}"
           sudo chown -R "$(id -u):$(id -g)" output
           if [ -f output/bootiso/install.iso ]; then

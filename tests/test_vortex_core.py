@@ -1023,6 +1023,8 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         self.assertIn("install_weak_deps=False", build_sh)
         self.assertIn("terra-*", build_sh)
         self.assertIn("rsms-inter-fonts", build_sh)
+        self.assertIn("ID=fedora", build_sh)
+        self.assertNotIn("ID=vortexos", build_sh)
         self.assertNotIn("\n    gamescope\n", build_sh)
         self.assertNotIn("\n    mangohud\n", build_sh)
 

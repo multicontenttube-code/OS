@@ -161,11 +161,17 @@ echo "${VORTEX_VARIANT:-open}" > /etc/vortexos/variant
 echo "${VORTEX_VERSION:-0.1.0}" > /etc/vortexos/version
 
 # 5. Apply VortexOS branding to /usr/lib/os-release (atomic image standard)
+# Keep ID=fedora so bootc-image-builder resolves fedora-<VERSION_ID> installer repos cleanly
 if [ -f /usr/lib/os-release ]; then
     sed -i 's/^NAME=.*/NAME="VortexOS"/' /usr/lib/os-release
-    sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"VortexOS ${VORTEX_VERSION:-0.1.0} (${VORTEX_VARIANT:-open})\"/" /usr/lib/os-release
-    sed -i 's/^ID=.*/ID=vortexos/' /usr/lib/os-release
+    sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"VortexOS ${VORTEX_VERSION:-2.0.0} (${VORTEX_VARIANT:-open})\"/" /usr/lib/os-release
+    sed -i 's/^ID=.*/ID=fedora/' /usr/lib/os-release
     sed -i 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="vortexos"/' /usr/lib/os-release
+    if ! grep -q '^VARIANT=' /usr/lib/os-release; then
+        echo 'VARIANT="VortexOS"' >> /usr/lib/os-release
+    else
+        sed -i 's/^VARIANT=.*/VARIANT="VortexOS"/' /usr/lib/os-release
+    fi
     if ! grep -q '^VARIANT_ID=' /usr/lib/os-release; then
         echo "VARIANT_ID=${VORTEX_VARIANT:-open}" >> /usr/lib/os-release
     else
