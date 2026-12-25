@@ -1056,6 +1056,7 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         # 6. Bootable ISO workflow & local builder present
         iso_yml = (REPO_ROOT / ".github/workflows/build-iso.yml").read_text(encoding="utf-8")
         self.assertIn("bootc-image-builder", iso_yml)
+        self.assertIn("apparmor=unconfined", iso_yml)
         self.assertIn("SHA256SUMS.txt", iso_yml)
         self.assertTrue((REPO_ROOT / "scripts/build-iso-local.sh").is_file())
 

@@ -33,7 +33,7 @@ permissions:
 jobs:
   build-bootable:
     name: Build ${{ inputs.output_type }} (${{ matrix.variant }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +42,7 @@ jobs:
     steps:
       - name: Maximize runner disk space for bootc ISO assembly
         run: |
+          uname -r
           sudo swapoff -a || true
           sudo rm -rf /mnt/swapfile \
             /usr/share/dotnet \
@@ -56,9 +57,12 @@ jobs:
           sudo docker system prune -af || true
           sudo rm -rf /var/lib/docker || true
           if mountpoint -q /mnt && [ "$(df -BG --output=avail /mnt | tail -n1 | tr -dc '0-9')" -ge 25 ]; then
+            sudo mount -o remount,dev,suid,exec /mnt || true
             sudo mkdir -p /mnt/containers /var/lib/containers
             sudo mount --bind /mnt/containers /var/lib/containers
+            sudo mount --make-rshared /var/lib/containers || true
           fi
+          mount | grep ' /mnt ' || true
           df -h
 
       - name: Checkout repository
@@ -98,8 +102,12 @@ jobs:
           if [ "${{ inputs.output_type }}" = "qcow2" ]; then
             CFG_FILE="qcow2-config.toml"
           fi
+          # Allow osbuild/bwrap nested mounts inside privileged Podman on Ubuntu 24.04 AppArmor
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo podman run --rm --privileged \
-            --security-opt label=type:unconfined_t \
+            --security-opt apparmor=unconfined \
+            --security-opt seccomp=unconfined \
+            --security-opt label=disable \
             -v "${PWD}/${CFG_FILE}:/config.toml:ro" \
             -v "${PWD}/output:/output" \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
@@ -107,7 +115,11 @@ jobs:
             --type "${{ inputs.output_type }}" \
             --config /config.toml \
             --chown "$(id -u):$(id -g)" \
-            "${{ steps.meta.outputs.image }}"
+            "${{ steps.meta.outputs.image }}" || {
+              echo "=== Kernel / AppArmor dmesg tail ==="
+              sudo dmesg | tail -n 40 || true
+              exit 1
+            }
           sudo chown -R "$(id -u):$(id -g)" output
           if [ -f output/bootiso/install.iso ]; then
             mv output/bootiso/install.iso "output/vortexos-2.0-${{ matrix.variant }}.iso"

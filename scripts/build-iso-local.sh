@@ -29,14 +29,15 @@ sudo podman build \
 echo "==> [2/2] Assembling bootable hybrid UEFI/BIOS ISO into ${OUT_DIR}..."
 mkdir -p "${OUT_DIR}"
 sudo podman run --rm --privileged \
-    --security-opt label=type:unconfined_t \
+    --security-opt apparmor=unconfined \
+    --security-opt seccomp=unconfined \
+    --security-opt label=disable \
     -v "${PWD}/iso-config.toml:/config.toml:ro" \
     -v "$(realpath "${OUT_DIR}"):/output" \
     -v /var/lib/containers/storage:/var/lib/containers/storage \
     quay.io/centos-bootc/bootc-image-builder:latest \
     --type anaconda-iso \
     --config /config.toml \
-    --local \
     "${IMAGE_TAG}"
 
 if [ -f "${OUT_DIR}/bootiso/install.iso" ]; then
