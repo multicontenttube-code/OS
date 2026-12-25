@@ -14,11 +14,9 @@ PACKAGES=(
     scx-scheds
     scx-tools
     gamemode
-    mangohud
     steam-devices
     waydroid
     umu-launcher
-    protontricks
     cabextract
     efibootmgr
     brightnessctl
@@ -70,17 +68,44 @@ PACKAGES=(
     plasma-workspace-wallpapers
 )
 
-# Install packages cleanly without clashing with Bazzite/Terra overrides (e.g. terra-gamescope)
-dnf5 install -y --skip-unavailable --skip-broken "${PACKAGES[@]}"
+# Dynamically exclude base names of all preinstalled Bazzite/Terra override packages
+# (e.g. terra-gamescope, terra-mangohud) so Fedora stock RPMs never collide with them
+DNF_EXCLUDES=()
+while IFS= read -r tpkg; do
+    [ -n "${tpkg}" ] || continue
+    base_pkg="${tpkg#terra-}"
+    DNF_EXCLUDES+=(--exclude="${base_pkg}")
+done < <(rpm -qa --qf '%{NAME}\n' 'terra-*' 2>/dev/null | sort -u)
 
-# Only install stock Fedora gamescope if Bazzite/Terra gamescope is not already present
+# Skip packages already present in Bazzite (either exact name or terra-<name>)
+INSTALL_PKGS=()
+for pkg in "${PACKAGES[@]}"; do
+    if rpm -q "${pkg}" >/dev/null 2>&1 || rpm -q "terra-${pkg}" >/dev/null 2>&1; then
+        echo "  [skip] ${pkg} (already provided in base image)"
+        continue
+    fi
+    INSTALL_PKGS+=("${pkg}")
+done
+
+if [ "${#INSTALL_PKGS[@]}" -gt 0 ]; then
+    dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable --skip-broken \
+        ${DNF_EXCLUDES[@]+"${DNF_EXCLUDES[@]}"} "${INSTALL_PKGS[@]}"
+fi
+
+# Only install stock Fedora gamescope/mangohud if Bazzite/Terra variants are not already present
 if ! command -v gamescope >/dev/null 2>&1; then
-    dnf5 install -y --skip-unavailable --skip-broken gamescope || true
+    dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable --skip-broken \
+        ${DNF_EXCLUDES[@]+"${DNF_EXCLUDES[@]}"} gamescope || true
+fi
+if ! command -v mangohud >/dev/null 2>&1; then
+    dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable --skip-broken \
+        ${DNF_EXCLUDES[@]+"${DNF_EXCLUDES[@]}"} mangohud || true
 fi
 
 # Ensure PySide6 is available in immutable /usr/lib/vortexos (never /usr/local on bootc!)
 if ! python3 -c "import PySide6" 2>/dev/null; then
-    dnf5 install -y --skip-unavailable --skip-broken python3-pyside6 || true
+    dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable --skip-broken \
+        ${DNF_EXCLUDES[@]+"${DNF_EXCLUDES[@]}"} python3-pyside6 || true
 fi
 if ! python3 -c "import PySide6" 2>/dev/null; then
     mkdir -p /usr/lib/vortexos/site-packages
@@ -105,6 +130,7 @@ fi
 mkdir -p /usr/share/vortexos/flatpaks
 cat << 'EOF' > /usr/share/vortexos/flatpaks/preinstall.list
 com.heroicgameslauncher.hgl
+com.github.Matoking.protontricks
 net.davidotek.pupgui2
 com.moonlight_stream.Moonlight
 EOF
@@ -165,7 +191,8 @@ systemctl enable vortex-axis-voice.service || true
 
 # 7. Configure Plymouth theme & rebuild bootc initramfs via dracut so the splash actually renders
 if [ -d /usr/share/plymouth/themes ] && [ -d /usr/share/vortexos/plymouth/vortexos ]; then
-    cp -av /usr/share/vortexos/plymouth/vortexos /usr/share/plymouth/themes/vortexos
+    mkdir -p /usr/share/plymouth/themes/vortexos
+    cp -av /usr/share/vortexos/plymouth/vortexos/. /usr/share/plymouth/themes/vortexos/
     if command -v plymouth-set-default-theme >/dev/null 2>&1; then
         plymouth-set-default-theme vortexos || true
     fi
