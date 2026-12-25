@@ -1013,12 +1013,15 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
             ctl.apply_mode("normal")
             self.assertIn(["systemctl", "start", "vortex-axis-voice.service"], ran)
 
-        # 3. bootc immutability: zero /opt/vortexos or /usr/local pip installs in build.sh
+        # 3. bootc immutability & Bazzite/Fedora 45 dnf5 safety
         build_sh = (REPO_ROOT / "build_files/build.sh").read_text(encoding="utf-8")
         self.assertNotIn("/opt/vortexos", build_sh)
         self.assertIn("/usr/lib/vortexos/axis-voice-venv", build_sh)
         self.assertIn("/usr/lib/vortexos/site-packages", build_sh)
         self.assertIn("virtualbox-guest-additions", build_sh)
+        self.assertIn("--skip-broken", build_sh)
+        self.assertIn("rsms-inter-fonts", build_sh)
+        self.assertNotIn("\n    gamescope\n", build_sh)
 
         # 4. SDDM Qt6 theme uses native Qt6 imports (no Qt 2.15 mismatch)
         sddm_qml = (REPO_ROOT / "system_files/usr/share/sddm/themes/vortexos/Main.qml").read_text(encoding="utf-8")

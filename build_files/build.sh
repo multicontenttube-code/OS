@@ -13,7 +13,6 @@ PACKAGES=(
     firewalld
     scx-scheds
     scx-tools
-    gamescope
     gamemode
     mangohud
     steam-devices
@@ -64,21 +63,28 @@ PACKAGES=(
     qt6-qtvirtualkeyboard
     plymouth
     plymouth-plugin-script
-    inter-fonts
-    google-archivo-fonts
+    rsms-inter-fonts
     jetbrains-mono-fonts
     papirus-icon-theme
     papirus-icon-theme-dark
     plasma-workspace-wallpapers
 )
 
-# Install packages that exist in enabled repos without failing if one is already layered
-dnf5 install -y --skip-unavailable "${PACKAGES[@]}"
+# Install packages cleanly without clashing with Bazzite/Terra overrides (e.g. terra-gamescope)
+dnf5 install -y --skip-unavailable --skip-broken "${PACKAGES[@]}"
+
+# Only install stock Fedora gamescope if Bazzite/Terra gamescope is not already present
+if ! command -v gamescope >/dev/null 2>&1; then
+    dnf5 install -y --skip-unavailable --skip-broken gamescope || true
+fi
 
 # Ensure PySide6 is available in immutable /usr/lib/vortexos (never /usr/local on bootc!)
 if ! python3 -c "import PySide6" 2>/dev/null; then
-    dnf5 install -y --skip-unavailable python3-pyside6 || \
-        pip3 install --no-cache-dir --target /usr/lib/vortexos/site-packages "PySide6-Essentials>=6.7,<6.10"
+    dnf5 install -y --skip-unavailable --skip-broken python3-pyside6 || true
+fi
+if ! python3 -c "import PySide6" 2>/dev/null; then
+    mkdir -p /usr/lib/vortexos/site-packages
+    pip3 install --no-cache-dir --target /usr/lib/vortexos/site-packages "PySide6-Essentials>=6.7" || true
 fi
 
 # Install real-time CPU zero-shot voice cloning engine (Kyutai Pocket TTS, ~200ms TTFA on CPU)

@@ -43,8 +43,22 @@ jobs:
       - name: Maximize runner disk space for bootc ISO assembly
         run: |
           sudo swapoff -a || true
-          sudo rm -rf /mnt/swapfile /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo rm -rf /mnt/swapfile \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /opt/hostedtoolcache \
+            /usr/local/share/boost \
+            /usr/share/swift \
+            /usr/lib/jvm \
+            /usr/local/share/powershell \
+            /usr/local/lib/node_modules
           sudo docker system prune -af || true
+          sudo rm -rf /var/lib/docker || true
+          if mountpoint -q /mnt && [ "$(df -BG --output=avail /mnt | tail -n1 | tr -dc '0-9')" -ge 25 ]; then
+            sudo mkdir -p /mnt/containers /var/lib/containers
+            sudo mount --bind /mnt/containers /var/lib/containers
+          fi
           df -h
 
       - name: Checkout repository
@@ -92,14 +106,18 @@ jobs:
             quay.io/centos-bootc/bootc-image-builder:latest \
             --type "${{ inputs.output_type }}" \
             --config /config.toml \
+            --chown "$(id -u):$(id -g)" \
             --local \
             "${{ steps.meta.outputs.image }}"
+          sudo chown -R "$(id -u):$(id -g)" output
           if [ -f output/bootiso/install.iso ]; then
             mv output/bootiso/install.iso "output/vortexos-2.0-${{ matrix.variant }}.iso"
             rmdir output/bootiso || true
           fi
           (cd output && sha256sum * > SHA256SUMS.txt)
           ls -lhR output/
+          sudo podman system prune -af || true
+          df -h
 
       - name: Upload bootable VortexOS artifact (Rufus / balenaEtcher / VirtualBox)
         uses: actions/upload-artifact@v4
