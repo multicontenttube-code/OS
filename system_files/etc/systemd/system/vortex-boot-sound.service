@@ -1,0 +1,12 @@
+[Unit]
+Description=VortexOS Early-Boot 3D Animation Sound (Non-Blocking ALSA PCM)
+After=local-fs.target sound.target
+Wants=sound.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/vortex-boot-sound
+TimeoutStartSec=12s
+
+[Install]
+WantedBy=multi-user.target

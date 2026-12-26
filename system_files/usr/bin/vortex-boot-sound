@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# vortex-boot-sound — Non-blocking early-boot audio player for the VortexOS 3D Plymouth animation.
+# Runs asynchronously via Type=simple right as ALSA sound.target comes up (adds 0ms to boot time).
+set -u
+
+WAV="/usr/share/vortexos/boot/vortexos-boot.wav"
+MARKER="/run/vortexos/boot-sound-played"
+
+[ -r "${WAV}" ] || exit 0
+command -v aplay >/dev/null 2>&1 || exit 0
+
+# Wait up to 3s for an ALSA playback device to appear if udev is still probing
+for _ in 1 2 3 4 5 6; do
+    if [ -r /proc/asound/cards ] && grep -qE '^\s*[0-9]+' /proc/asound/cards 2>/dev/null; then
+        break
+    fi
+    sleep 0.5
+done
+
+# Unmute common ALSA playback mixers cleanly (VirtualBox AC'97 & fresh bare-metal codecs often boot muted)
+if command -v amixer >/dev/null 2>&1; then
+    for ctl in Master PCM Speaker Headphone Front; do
+        amixer -q sset "${ctl}" 82% unmute 2>/dev/null || true
+    done
+fi
+
+mkdir -p /run/vortexos 2>/dev/null || true
+
+# Play directly through hardware ALSA PCM (before PipeWire starts) with clean fallback to default device
+if aplay -q -D plughw:0,0 "${WAV}" 2>/dev/null || aplay -q "${WAV}" 2>/dev/null; then
+    touch "${MARKER}" 2>/dev/null || true
+fi
+exit 0

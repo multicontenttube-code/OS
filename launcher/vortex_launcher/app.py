@@ -383,18 +383,29 @@ def main(argv: list[str] | None = None) -> int:
         @Slot()
         def playBootAudio(self) -> None:
             self.stopBootAudio()
-            audio_path = Path(__file__).resolve().parent / "assets" / "boot" / "vortexos-boot.mp3"
-            if not audio_path.is_file():
-                return
-            for cmd in (
-                ["pw-play", str(audio_path)],
-                ["paplay", str(audio_path)],
-                ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(audio_path)],
-            ):
+            boot_dir = Path(__file__).resolve().parent / "assets" / "boot"
+            wav_path = boot_dir / "vortexos-boot.wav"
+            mp3_path = boot_dir / "vortexos-boot.mp3"
+            candidates: list[list[str]] = []
+            if wav_path.is_file():
+                candidates.extend(
+                    [
+                        ["pw-play", str(wav_path)],
+                        ["paplay", str(wav_path)],
+                        ["aplay", "-q", str(wav_path)],
+                        ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(wav_path)],
+                    ]
+                )
+            if mp3_path.is_file():
+                candidates.append(["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(mp3_path)])
+            for cmd in candidates:
                 if shutil.which(cmd[0]):
                     try:
                         self._boot_audio_proc = subprocess.Popen(
-                            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                            cmd,
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
                         )
                     except OSError:
                         self._boot_audio_proc = None
@@ -906,6 +917,6 @@ def main(argv: list[str] | None = None) -> int:
     engine.load(QUrl.fromLocalFile(str(qml_main)))
     if not engine.rootObjects():
         return 1
-    if args.desktop_shell:
+    if args.desktop_shell and not Path("/run/vortexos/boot-sound-played").is_file():
         QTimer.singleShot(350, backend.playBootAudio)
     return app.exec()

@@ -28,6 +28,7 @@ PACKAGES=(
     wtype
     ffmpeg
     espeak-ng
+    alsa-utils
     pipewire-utils
     git
     htop
@@ -222,6 +223,7 @@ systemctl enable firewalld.service || true
 systemctl enable scx_loader.service || true
 systemctl enable bootc-fetch-apply-updates.timer || true
 systemctl enable vortex-gpu-probe.service
+systemctl enable vortex-boot-sound.service || true
 systemctl enable vortex-power-boot.service
 systemctl enable vortex-firstboot.service
 systemctl enable vortex-flatpak-preinstall.service || true

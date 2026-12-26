@@ -1179,7 +1179,7 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
             found_lnx = discover_linux_desktop_games([app_dir])
             self.assertEqual([g.title for g in found_lnx], ["SuperTuxKart"])
 
-        # 3. Blender 3D Plymouth animation (68 PNG frames + fullscreen cover scaling + dracut --include)
+        # 3. Blender 3D Plymouth animation (68 PNG frames + fullscreen cover scaling + early-boot ALSA WAV + dracut --include)
         ply_dir = REPO_ROOT / "system_files/usr/share/vortexos/plymouth/vortexos"
         frames = sorted(ply_dir.glob("frame-*.png"))
         self.assertEqual(len(frames), 68)
@@ -1187,6 +1187,16 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         ply_script = (ply_dir / "vortexos.script").read_text(encoding="utf-8")
         self.assertIn("FRAME_COUNT = 68", ply_script)
         self.assertIn(".Scale(target_w, target_h)", ply_script)
+
+        boot_wav_sys = REPO_ROOT / "system_files/usr/share/vortexos/boot/vortexos-boot.wav"
+        boot_wav_ui = REPO_ROOT / "launcher/vortex_launcher/assets/boot/vortexos-boot.wav"
+        self.assertTrue(boot_wav_sys.is_file() and boot_wav_sys.read_bytes().startswith(b"RIFF"))
+        self.assertTrue(boot_wav_ui.is_file() and boot_wav_ui.read_bytes().startswith(b"RIFF"))
+        boot_snd_sh = (REPO_ROOT / "system_files/usr/bin/vortex-boot-sound").read_text(encoding="utf-8")
+        boot_snd_svc = (REPO_ROOT / "system_files/etc/systemd/system/vortex-boot-sound.service").read_text(encoding="utf-8")
+        self.assertIn("aplay", boot_snd_sh)
+        self.assertIn("Type=simple", boot_snd_svc)
+        self.assertIn("vortexos-boot.wav", app_py)
 
         # 4. Fast-boot masks, greenboot instant-pass drop-in, power-boot timeout, --no-block, and venv abspath fix
         build_sh = (REPO_ROOT / "build_files/build.sh").read_text(encoding="utf-8")
