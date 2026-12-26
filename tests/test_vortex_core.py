@@ -1164,12 +1164,14 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         self.assertIn("def launchNativeApp", app_py)
         self.assertIn("--desktop-shell", autostart)
 
-        # 3. Blender 3D Plymouth animation (68 PNG frames + dracut --include)
+        # 3. Blender 3D Plymouth animation (68 PNG frames + fullscreen cover scaling + dracut --include)
         ply_dir = REPO_ROOT / "system_files/usr/share/vortexos/plymouth/vortexos"
         frames = sorted(ply_dir.glob("frame-*.png"))
         self.assertEqual(len(frames), 68)
         self.assertTrue(frames[0].read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
-        self.assertIn("FRAME_COUNT = 68", (ply_dir / "vortexos.script").read_text(encoding="utf-8"))
+        ply_script = (ply_dir / "vortexos.script").read_text(encoding="utf-8")
+        self.assertIn("FRAME_COUNT = 68", ply_script)
+        self.assertIn(".Scale(target_w, target_h)", ply_script)
 
         # 4. Fast-boot masks, greenboot instant-pass drop-in, power-boot timeout, --no-block, and venv abspath fix
         build_sh = (REPO_ROOT / "build_files/build.sh").read_text(encoding="utf-8")
