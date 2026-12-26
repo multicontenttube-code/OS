@@ -91,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
         def __init__(self) -> None:
             super().__init__()
             self._bridge = SystemBridge(preview_mode=args.preview)
+            if args.desktop_shell:
+                self._bridge.active_mode = "normal"
             self._library = GameLibrary(preview_mode=args.preview)
             self._manifest = load_asset_manifest()
             self._wallpapers = [

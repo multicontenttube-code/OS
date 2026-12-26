@@ -1142,12 +1142,14 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
     def test_aether_qml_shell_3d_plymouth_fastboot_and_voice_venv(self) -> None:
         import re
 
-        # 1. Zero fractional strict-int QML assignments (Qt 6.10+ rejects float font.pixelSize / border.width)
+        # 1. Zero fractional strict-int QML assignments & zero illegal '}; Object' semicolons
         qml_dir = REPO_ROOT / "launcher" / "vortex_launcher" / "qml"
         strict_pat = re.compile(r"\b(font\.pixelSize|border\.width)\s*:\s*[^;\n]*\b[0-9]+\.[0-9]+\b")
+        semi_obj_pat = re.compile(r"\};\s*[A-Z]")
         for qml_file in sorted(qml_dir.glob("*.qml")):
             text = qml_file.read_text(encoding="utf-8")
             self.assertIsNone(strict_pat.search(text), f"Strict Qt6 int float found in {qml_file.name}")
+            self.assertIsNone(semi_obj_pat.search(text), f"Illegal '}}; Object' semicolon in {qml_file.name}")
 
         # 2. Aether Tactile Desktop Workspace includes Gaussian Magnetic Spine Dock + Circular Radial Right-Click Wheel
         desk_qml = (qml_dir / "DesktopWorkspace.qml").read_text(encoding="utf-8")

@@ -284,8 +284,8 @@ RowLayout {
                 Text { text: "Active policy: Power-Aware Boot (AC -> Gaming, Battery -> Energy Save)"; color: "#9AA2B8"; font.pixelSize: 12 }
                 RowLayout {
                     spacing: 10
-                    Rectangle { height: 38; implicitWidth: 140; radius: 11; color: "#5E8BFF"; Text { anchors.centerIn: parent; text: "Gaming Mode"; color: "#07090F"; font.weight: Font.Bold }; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settingsRoot.requestMode("gaming") } }
-                    Rectangle { height: 38; implicitWidth: 140; radius: 11; color: "#1E2DD4A0"; border.width: 1; border.color: "#442DD4A0"; Text { anchors.centerIn: parent; text: "Energy Save"; color: "#6EE7B7"; font.weight: Font.Bold }; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settingsRoot.requestMode("energysave") } }
+                    Rectangle { height: 38; implicitWidth: 140; radius: 11; color: "#5E8BFF"; Text { anchors.centerIn: parent; text: "Gaming Mode"; color: "#07090F"; font.weight: Font.Bold } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settingsRoot.requestMode("gaming") } }
+                    Rectangle { height: 38; implicitWidth: 140; radius: 11; color: "#1E2DD4A0"; border.width: 1; border.color: "#442DD4A0"; Text { anchors.centerIn: parent; text: "Energy Save"; color: "#6EE7B7"; font.weight: Font.Bold } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settingsRoot.requestMode("energysave") } }
                 }
             }
 
@@ -356,8 +356,8 @@ RowLayout {
                 Text { text: vortex.waydroidGpuBadge + " · libhoudini ARM64 · xtmapper"; color: "#9AA2B8"; font.pixelSize: 12 }
                 RowLayout {
                     spacing: 10
-                    Rectangle { height: 38; implicitWidth: 158; radius: 11; color: "#1AFFFFFF"; border.width: 1; border.color: "#24FFFFFF"; Text { anchors.centerIn: parent; text: vortex.waydroidRunning ? "Freeze Container" : "Start Container"; color: "#F5F6FA"; font.weight: Font.DemiBold }; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.toggleWaydroid() } }
-                    Rectangle { height: 38; implicitWidth: 184; radius: 11; color: "#5E8BFF"; Text { anchors.centerIn: parent; text: "Run GAPPS / ARM Wizard"; color: "#07090F"; font.weight: Font.Bold }; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.runAndroidSetup() } }
+                    Rectangle { height: 38; implicitWidth: 158; radius: 11; color: "#1AFFFFFF"; border.width: 1; border.color: "#24FFFFFF"; Text { anchors.centerIn: parent; text: vortex.waydroidRunning ? "Freeze Container" : "Start Container"; color: "#F5F6FA"; font.weight: Font.DemiBold } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.toggleWaydroid() } }
+                    Rectangle { height: 38; implicitWidth: 184; radius: 11; color: "#5E8BFF"; Text { anchors.centerIn: parent; text: "Run GAPPS / ARM Wizard"; color: "#07090F"; font.weight: Font.Bold } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.runAndroidSetup() } }
                 }
             }
 

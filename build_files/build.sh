@@ -132,7 +132,7 @@ if [ ! -x /usr/lib/vortexos/axis-voice-venv/bin/python3 ]; then
         /usr/lib/vortexos/axis-voice-venv/bin/pip install --no-cache-dir --upgrade pip || true
         /usr/lib/vortexos/axis-voice-venv/bin/pip install --no-cache-dir \
             --extra-index-url https://download.pytorch.org/whl/cpu \
-            torch pocket-tts scipy numpy || true
+            torch pocket-tts "tokenizers<1.0.0" scipy numpy || true
     fi
 fi
 
