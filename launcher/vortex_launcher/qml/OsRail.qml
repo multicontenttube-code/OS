@@ -58,7 +58,8 @@ Rectangle {
                     spacing: 2
                     Image {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 16; height: 16
+                        Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                        fillMode: Image.PreserveAspectFit
                         source: vortex.uiIconUri(modelData.ico)
                         opacity: isOn ? 1.0 : (btnMouse.containsMouse ? 0.95 : 0.65)
                     }
@@ -104,7 +105,7 @@ Rectangle {
             ColumnLayout {
                 anchors.centerIn: parent
                 spacing: 2
-                Image { Layout.alignment: Qt.AlignHCenter; width: 15; height: 15; source: vortex.uiIconUri("layers") }
+                Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 15; Layout.preferredHeight: 15; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("layers") }
                 Text { Layout.alignment: Qt.AlignHCenter; text: "DESK"; color: "#8FA8FF"; font.pixelSize: 8; font.weight: Font.Bold }
             }
 
@@ -132,7 +133,7 @@ Rectangle {
             ColumnLayout {
                 anchors.centerIn: parent
                 spacing: 2
-                Image { Layout.alignment: Qt.AlignHCenter; width: 15; height: 15; source: vortex.uiIconUri("sliders-horizontal") }
+                Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 15; Layout.preferredHeight: 15; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("sliders-horizontal") }
                 Text { Layout.alignment: Qt.AlignHCenter; text: "HUD"; color: "#F5F6FA"; font.pixelSize: 8; font.weight: Font.Bold }
             }
 

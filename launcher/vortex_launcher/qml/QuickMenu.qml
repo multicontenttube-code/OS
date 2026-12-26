@@ -285,7 +285,7 @@ Item {
                             border.color: modelData.is_default ? "#665E8BFF" : "#18FFFFFF"
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                Image { width: 13; height: 13; source: vortex.uiIconUri("volume-2") }
+                                Image { Layout.preferredWidth: 13; Layout.preferredHeight: 13; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("volume-2") }
                                 Text { text: modelData.name; color: "#F5F6FA"; font.pixelSize: 12; font.weight: modelData.is_default ? Font.Bold : Font.Normal; elide: Text.ElideRight; Layout.fillWidth: true }
                                 Text { visible: modelData.is_default; text: "ACTIVE"; color: "#8FA8FF"; font.pixelSize: 10; font.weight: Font.Bold }
                             }

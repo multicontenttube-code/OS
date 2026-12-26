@@ -70,7 +70,7 @@ RowLayout {
 
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 11; anchors.rightMargin: 10; spacing: 10
-                        Image { width: 14; height: 14; source: vortex.uiIconUri(modelData.ico); opacity: on ? 1.0 : 0.7 }
+                        Image { Layout.preferredWidth: 14; Layout.preferredHeight: 14; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri(modelData.ico); opacity: on ? 1.0 : 0.7 }
                         Text { text: modelData.label; color: on ? "#F5F6FA" : "#B8C0D6"; font.pixelSize: 13; font.weight: on ? Font.Bold : Font.Normal; Layout.fillWidth: true }
                     }
                     MouseArea {

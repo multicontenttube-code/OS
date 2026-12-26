@@ -458,8 +458,8 @@ Item {
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { desk.spotlightOpen = !desk.spotlightOpen; if (desk.spotlightOpen) spotInput.forceActiveFocus() } }
             }
 
-            Image { width: 13; height: 13; source: vortex.uiIconUri("wifi"); opacity: 0.9 }
-            Image { width: 13; height: 13; source: vortex.uiIconUri("volume-2"); opacity: 0.9 }
+            Image { Layout.preferredWidth: 13; Layout.preferredHeight: 13; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("wifi"); opacity: 0.9 }
+            Image { Layout.preferredWidth: 13; Layout.preferredHeight: 13; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("volume-2"); opacity: 0.9 }
             Text { text: vortex.powerLabel; color: "#E8ECF4"; font.pixelSize: 12; font.weight: Font.Medium }
 
             Rectangle {
@@ -546,8 +546,8 @@ Item {
 
                         Image {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 42
-                            height: 42
+                            Layout.preferredWidth: 42
+                            Layout.preferredHeight: 42
                             source: vortex.appIconUri(modelData.icon || "files")
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
@@ -633,7 +633,8 @@ Item {
                         spacing: 10
 
                         Image {
-                            width: 18; height: 18
+                            Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                            fillMode: Image.PreserveAspectFit
                             source: vortex.appIconUri(desk.activeAppIcon)
                             asynchronous: true
                         }
@@ -738,8 +739,9 @@ Item {
                             delegate: Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                height: 50
+                                Layout.preferredHeight: 50
                                 radius: 12
+                                clip: true
                                 color: "#0DFFFFFF"
                                 border.width: 1
                                 border.color: "#18FFFFFF"
@@ -749,13 +751,13 @@ Item {
                                     anchors.rightMargin: 10
                                     spacing: 12
                                     Rectangle {
-                                        width: 28; height: 34; radius: 5; clip: true; color: "#1B1F2C"
-                                        Image { anchors.fill: parent; source: modelData.capsule_uri || ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                        Layout.preferredWidth: 28; Layout.preferredHeight: 34; radius: 5; clip: true; color: "#1B1F2C"
+                                        Image { anchors.fill: parent; source: modelData.capsule_uri || ""; fillMode: Image.PreserveAspectCrop; sourceSize.width: 56; sourceSize.height: 68; smooth: true; asynchronous: true }
                                     }
                                     Text { text: modelData.title; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold; Layout.preferredWidth: 210; elide: Text.ElideRight }
                                     Text { text: modelData.runtime_badge; color: "#9AA2B8"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
                                     Rectangle {
-                                        height: 30; implicitWidth: 78; radius: 9; color: "#F5F6FA"
+                                        Layout.preferredHeight: 30; Layout.preferredWidth: 78; radius: 9; color: "#F5F6FA"
                                         Text { anchors.centerIn: parent; text: "Launch"; color: "#07090F"; font.pixelSize: 12; font.weight: Font.Bold }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.launchGameById(modelData.id) }
                                     }
@@ -877,7 +879,7 @@ Item {
                         anchors.centerIn: parent
                         width: Math.min(460, parent.width - 48)
                         spacing: 14
-                        Image { Layout.alignment: Qt.AlignHCenter; width: 52; height: 52; source: vortex.appIconUri("browser") }
+                        Image { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 52; Layout.preferredHeight: 52; fillMode: Image.PreserveAspectFit; source: vortex.appIconUri("browser") }
                         Text { Layout.alignment: Qt.AlignHCenter; text: "VortexOS Web & Cloud Gaming"; color: "#F5F6FA"; font.pixelSize: 19; font.weight: Font.Bold }
                         Text {
                             Layout.fillWidth: true
@@ -977,9 +979,10 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: 54
             width: Math.min(560, parent.width - 40)
-            implicitHeight: spotCol.implicitHeight + 24
+            implicitHeight: spotCol.implicitHeight + 28
             radius: 20
             z: 200
+            clip: true
             color: "#F211131B"
             border.width: 1
             border.color: "#445E8BFF"
@@ -988,12 +991,12 @@ Item {
                 id: spotCol
                 anchors.fill: parent
                 anchors.margins: 14
-                spacing: 10
+                spacing: 8
 
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    Image { width: 16; height: 16; source: vortex.uiIconUri("search"); opacity: 0.85 }
+                    Image { Layout.preferredWidth: 16; Layout.preferredHeight: 16; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("search"); opacity: 0.85 }
                     TextField {
                         id: spotInput
                         Layout.fillWidth: true
@@ -1013,22 +1016,38 @@ Item {
                     Text { text: "ESC"; color: "#7E88A2"; font.pixelSize: 10; font.weight: Font.Bold }
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#18FFFFFF" }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#18FFFFFF" }
 
                 Repeater {
                     model: desk.filteredSpotlightItems()
                     delegate: Rectangle {
                         required property var modelData
                         Layout.fillWidth: true
-                        height: 44
+                        Layout.preferredHeight: 44
                         radius: 10
+                        clip: true
                         color: spM.containsMouse ? "#245E8BFF" : "transparent"
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
                             anchors.rightMargin: 10
                             spacing: 10
-                            Image { width: 24; height: 24; source: modelData.icon; fillMode: Image.PreserveAspectFit; asynchronous: true }
+                            Rectangle {
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                radius: 6
+                                color: "#14FFFFFF"
+                                clip: true
+                                Image {
+                                    anchors.fill: parent
+                                    source: modelData.icon
+                                    fillMode: Image.PreserveAspectCrop
+                                    sourceSize.width: 56
+                                    sourceSize.height: 56
+                                    smooth: true
+                                    asynchronous: true
+                                }
+                            }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
@@ -1036,7 +1055,7 @@ Item {
                                 Text { text: modelData.sub; color: "#8E98B4"; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                             }
                             Rectangle {
-                                height: 20; implicitWidth: kLbl.implicitWidth + 12; radius: 6; color: "#18FFFFFF"
+                                Layout.preferredHeight: 20; Layout.preferredWidth: kLbl.implicitWidth + 14; radius: 6; color: "#18FFFFFF"
                                 Text { id: kLbl; anchors.centerIn: parent; text: modelData.kind; color: "#B8C0D6"; font.pixelSize: 10; font.weight: Font.Bold }
                             }
                         }
@@ -1347,7 +1366,7 @@ Item {
                         id: gmRow
                         anchors.centerIn: parent
                         spacing: 7
-                        Image { width: 15; height: 15; source: vortex.uiIconUri("gamepad-2") }
+                        Image { Layout.preferredWidth: 15; Layout.preferredHeight: 15; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("gamepad-2") }
                         Text {
                             text: "Gaming"
                             color: gmM.containsMouse ? "#06080E" : "#FFFFFF"

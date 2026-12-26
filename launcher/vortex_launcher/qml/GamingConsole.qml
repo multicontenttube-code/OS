@@ -294,7 +294,7 @@ Item {
                     border.width: 1; border.color: "#26FFFFFF"
                     RowLayout {
                         id: dPillR; anchors.centerIn: parent; spacing: 7
-                        Image { width: 14; height: 14; source: vortex.uiIconUri("monitor") }
+                        Image { Layout.preferredWidth: 14; Layout.preferredHeight: 14; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("monitor") }
                         Text { text: "Desktop"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: dPillM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: consoleRoot.switchDesktop() }
@@ -306,7 +306,7 @@ Item {
                     border.width: 1; border.color: "#26FFFFFF"
                     RowLayout {
                         id: ePillR; anchors.centerIn: parent; spacing: 7
-                        Image { width: 14; height: 14; source: vortex.uiIconUri("zap") }
+                        Image { Layout.preferredWidth: 14; Layout.preferredHeight: 14; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("zap") }
                         Text { text: "Energy"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: ePillM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: consoleRoot.switchEnergy() }
@@ -318,7 +318,7 @@ Item {
                     border.width: 1; border.color: "#26FFFFFF"
                     RowLayout {
                         id: qPillR; anchors.centerIn: parent; spacing: 7
-                        Image { width: 14; height: 14; source: vortex.uiIconUri("sliders-horizontal") }
+                        Image { Layout.preferredWidth: 14; Layout.preferredHeight: 14; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("sliders-horizontal") }
                         Text { text: "Quick HUD"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: qPillM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: consoleRoot.openHud() }

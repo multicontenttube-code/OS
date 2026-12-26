@@ -27,7 +27,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Image { width: 20; height: 20; source: vortex.uiIconUri("battery-charging") }
+            Image { Layout.preferredWidth: 20; Layout.preferredHeight: 20; fillMode: Image.PreserveAspectFit; source: vortex.uiIconUri("battery-charging") }
             Text { text: "VortexOS Eco Horizon"; color: "#F5F6FA"; font.pixelSize: 16; font.weight: Font.Bold }
             Item { Layout.fillWidth: true }
             Rectangle {
