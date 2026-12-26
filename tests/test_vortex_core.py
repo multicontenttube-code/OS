@@ -1060,6 +1060,75 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         self.assertIn("SHA256SUMS.txt", iso_yml)
         self.assertTrue((REPO_ROOT / "scripts/build-iso-local.sh").is_file())
 
+    def test_real_vm_boot_fixes_plasmalogin_kwin_vm_nonblocking_firstboot_and_voice_cache(self) -> None:
+        from vortex_core.gpu import GpuDevice, apply_vm_display_env, build_gpu_profile
+        from vortex_core.mode import ModeController
+
+        # 1. VirtualBox VMSVGA (0x15ad) injects VM-safe KWin/Wayland env & plasmalogin/sddm drop-ins; bare metal removes them
+        vmsvga = GpuDevice("card0", "0x15ad", "0x0405", "vmware", "vmwgfx", "Virtual GPU (vmware)")
+        vm_prof = build_gpu_profile([vmsvga])
+        self.assertEqual(vm_prof.env.get("KWIN_DRM_NO_AMS"), "1")
+        self.assertEqual(vm_prof.env.get("KWIN_DRM_USE_MODIFIERS"), "0")
+        self.assertEqual(vm_prof.env.get("GALLIUM_DRIVER"), "llvmpipe")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            env_file = tmp_path / "95-vortexos-vm.conf"
+            run_sd = tmp_path / "systemd"
+            self.assertTrue(apply_vm_display_env(vm_prof, env_d_path=env_file, systemd_run_dir=run_sd, reload_systemd=False))
+            self.assertIn("KWIN_DRM_NO_AMS=1", env_file.read_text(encoding="utf-8"))
+            self.assertTrue((run_sd / "plasmalogin.service.d" / "10-vortex-vm.conf").is_file())
+            self.assertTrue((run_sd / "sddm.service.d" / "10-vortex-vm.conf").is_file())
+
+            # Bare metal Intel Iris Xe must cleanly remove stale VM env workarounds
+            intel = GpuDevice("card0", "0x8086", "0x9a49", "intel", "i915", "Intel Iris Xe", "/dev/dri/renderD128", True, True)
+            self.assertFalse(apply_vm_display_env(build_gpu_profile([intel]), env_d_path=env_file, systemd_run_dir=run_sd, reload_systemd=False))
+            self.assertFalse(env_file.exists())
+
+        # 2. Fedora 44/45 Plasma Login Manager + SDDM dual session sync
+        self.assertTrue((REPO_ROOT / "system_files/etc/plasmalogin.conf.d/10-vortexos-base.conf").is_file())
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sddm_p = tmp_path / "sddm.conf"
+            plm_p = tmp_path / "plasmalogin.conf"
+            ctl = ModeController(
+                state_path=tmp_path / "mode.json",
+                sddm_state_path=sddm_p,
+                plasmalogin_state_path=plm_p,
+                runner=lambda cmd: (0, "ok"),
+                which=lambda _: "/usr/bin/mock",
+            )
+            ctl.apply_mode("normal")
+            self.assertIn("Session=plasma.desktop", sddm_p.read_text(encoding="utf-8"))
+            self.assertIn("Session=plasma.desktop", plm_p.read_text(encoding="utf-8"))
+
+        # 3. Fast non-blocking firstboot (<1s) + background Flatpak preinstaller service
+        fb_svc = (REPO_ROOT / "system_files/etc/systemd/system/vortex-firstboot.service").read_text(encoding="utf-8")
+        fb_sh = (REPO_ROOT / "system_files/usr/bin/vortex-firstboot").read_text(encoding="utf-8")
+        fp_svc = (REPO_ROOT / "system_files/etc/systemd/system/vortex-flatpak-preinstall.service").read_text(encoding="utf-8")
+        self.assertIn("Before=display-manager.service", fb_svc)
+        self.assertNotIn("flatpak install", fb_sh)
+        self.assertIn("plasmalogin.conf.d", fb_sh)
+        self.assertIn("After=graphical.target", fp_svc)
+        self.assertTrue((REPO_ROOT / "system_files/usr/bin/vortex-flatpak-preinstall").is_file())
+        self.assertTrue((REPO_ROOT / "system_files/etc/xdg/autostart/vortex-launcher-firstboot.desktop").is_file())
+
+        # 4. Axis voice daemon honors VORTEX_AXIS_VOICE_CACHE & sets writable HOME/HF_HOME in systemd
+        voice_svc = (REPO_ROOT / "system_files/usr/lib/systemd/system/vortex-axis-voice.service").read_text(encoding="utf-8")
+        voice_py = (REPO_ROOT / "system_files/usr/bin/vortex-axis-voice").read_text(encoding="utf-8")
+        self.assertIn("Environment=HOME=/var/lib/vortexos/axis-voice", voice_svc)
+        self.assertIn("Environment=HF_HOME=/var/cache/vortexos/axis-voice/hf", voice_svc)
+        self.assertIn("VORTEX_AXIS_VOICE_CACHE", voice_py)
+
+        # 5. Plymouth ASCII separator (no missing Unicode middle-dot box), xcb-util-cursor, MOTD, masked fedora flatpak repo
+        ply = (REPO_ROOT / "system_files/usr/share/vortexos/plymouth/vortexos/vortexos.script").read_text(encoding="utf-8")
+        self.assertNotIn("\u00b7", ply)
+        build_sh = (REPO_ROOT / "build_files/build.sh").read_text(encoding="utf-8")
+        self.assertIn("xcb-util-cursor", build_sh)
+        self.assertIn("flatpak-add-fedora-repos.service", build_sh)
+        self.assertIn("vortex-flatpak-preinstall.service", build_sh)
+        self.assertTrue((REPO_ROOT / "system_files/etc/profile.d/90-vortexos-motd.sh").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,14 @@
+[Unit]
+Description=VortexOS Background Gaming Flatpak Preinstaller (Heroic, Protontricks, ProtonUp-Qt, Moonlight)
+ConditionPathExists=!/var/lib/vortexos/.flatpaks-done
+After=graphical.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/usr/bin/vortex-flatpak-preinstall
+
+[Install]
+WantedBy=graphical.target

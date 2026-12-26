@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VortexOS First-Boot Welcome & Launcher
+Comment=Opens VortexOS OOBE and Unified Launcher automatically on first login
+Exec=/bin/sh -c '[ -f "$HOME/.config/vortexos/.run-oobe" ] && exec /usr/bin/vortex-launcher'
+Icon=vortexos
+Terminal=false
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

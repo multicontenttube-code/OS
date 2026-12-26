@@ -1,16 +1,21 @@
 [Unit]
-Description=VortexOS Axis Real-Time Voice Cloning Daemon (Kyutai Pocket TTS · Sheldon)
+Description=VortexOS Axis Real-Time Voice Cloning Daemon (Kyutai Pocket TTS - Sheldon)
 After=network-online.target sound.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
 Type=simple
+Environment=HOME=/var/lib/vortexos/axis-voice
+Environment=XDG_CACHE_HOME=/var/cache/vortexos/axis-voice
+Environment=HF_HOME=/var/cache/vortexos/axis-voice/hf
 Environment=VORTEX_AXIS_VOICE_REF=/usr/share/vortexos/voices/axis-sheldon-ref.wav
 Environment=VORTEX_AXIS_VOICE_CACHE=/var/cache/vortexos/axis-voice
 StateDirectory=vortexos/axis-voice
 CacheDirectory=vortexos/axis-voice
 ExecStart=/usr/bin/vortex-axis-voice --host 127.0.0.1 --port 8787 --ref /usr/share/vortexos/voices/axis-sheldon-ref.wav
 Restart=on-failure
-RestartSec=3
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

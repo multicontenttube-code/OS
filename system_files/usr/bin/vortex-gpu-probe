@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/vortexos")
 from vortex_core.gpu import (  # noqa: E402
+    apply_vm_display_env,
     apply_waydroid_gpu_props,
     build_gpu_profile,
     discover_gpus,
@@ -59,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.dry_run:
         write_gpu_profile(profile, out_dir=args.out_dir)
+        apply_vm_display_env(profile)
         apply_waydroid_gpu_props(profile)
 
     if args.json:

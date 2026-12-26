@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
-# vortex-firstboot — Runs once on initial bare-metal / VM boot (ConditionFirstBoot=yes)
-# Configures SDDM autologin for the created human user, gaming groups, Waydroid firewall,
-# and Flathub / pre-seeded gaming Flatpaks.
+# vortex-firstboot — Fast (<1s) first-boot setup that runs BEFORE display-manager starts.
+# Configures Plasma Login Manager + SDDM autologin, gaming groups, Waydroid firewall,
+# and smart GRUB picker. Heavy Flatpak downloads run asynchronously via vortex-flatpak-preinstall.service.
 set -euo pipefail
 
-echo "==> [VortexOS Firstboot] Initializing first-boot workstation setup..."
+echo "==> [VortexOS Firstboot] Running fast local first-boot setup..."
 
 # 1. Trust waydroid0 bridge and enable NAT masquerading in firewalld so Android has internet
 if command -v firewall-cmd >/dev/null 2>&1; then
-    systemctl enable --now firewalld.service || true
-    firewall-cmd --zone=trusted --add-interface=waydroid0 --permanent || true
-    firewall-cmd --zone=public --add-masquerade --permanent || true
-    firewall-cmd --zone=FedoraWorkstation --add-masquerade --permanent || true
-    firewall-cmd --reload || true
+    firewall-cmd --zone=trusted --add-interface=waydroid0 --permanent >/dev/null 2>&1 || true
+    firewall-cmd --zone=public --add-masquerade --permanent >/dev/null 2>&1 || true
+    firewall-cmd --zone=FedoraWorkstation --add-masquerade --permanent >/dev/null 2>&1 || true
+    firewall-cmd --reload >/dev/null 2>&1 || true
 fi
 
 # 2. Apply sysctl IP forwarding immediately
@@ -20,27 +19,28 @@ sysctl --system >/dev/null 2>&1 || true
 
 # 2b. Auto-configure GRUB startup OS picker (5s menu on dual-boot, auto-hidden on single-boot)
 if command -v vortex-boot-menu >/dev/null 2>&1; then
-    echo "==> [VortexOS Firstboot] Probing UEFI for dual-boot OS picker configuration..."
     vortex-boot-menu apply auto || true
 fi
 
 # 3. Locate the primary human user created by Anaconda (UID 1000..60000)
 PRIMARY_USER="$(awk -F: '$3 >= 1000 && $3 < 60000 && $1 != "nobody" {print $1; exit}' /etc/passwd || true)"
 if [ -n "${PRIMARY_USER}" ]; then
-    echo "==> [VortexOS Firstboot] Configuring gaming groups & SDDM autologin for '${PRIMARY_USER}'"
-    for grp in wheel video render input gamemode; do
+    echo "==> [VortexOS Firstboot] Configuring gaming groups & autologin for '${PRIMARY_USER}'"
+    for grp in wheel video render input gamemode systemd-journal; do
         if getent group "${grp}" >/dev/null 2>&1; then
             usermod -aG "${grp}" "${PRIMARY_USER}" || true
         fi
     done
 
-    mkdir -p /etc/sddm.conf.d
-    cat << EOF > /etc/sddm.conf.d/20-vortexos-autologin.conf
+    for dm_dir in /etc/plasmalogin.conf.d /etc/sddm.conf.d; do
+        mkdir -p "${dm_dir}"
+        cat << EOF > "${dm_dir}/20-vortexos-autologin.conf"
 # Auto-configured by vortex-firstboot for initial user '${PRIMARY_USER}'
 [Autologin]
 User=${PRIMARY_USER}
 Relogin=false
 EOF
+    done
 
     # Create user OOBE first-run marker so Launcher displays the 4-step OOBE once
     USER_HOME="$(getent passwd "${PRIMARY_USER}" | cut -d: -f6)"
@@ -51,19 +51,6 @@ EOF
     fi
 fi
 
-# 4. Ensure Flathub remote exists and install pre-seeded Flatpaks (Heroic, ProtonUp-Qt, Moonlight)
-if command -v flatpak >/dev/null 2>&1; then
-    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
-    if [ -f /usr/share/vortexos/flatpaks/preinstall.list ]; then
-        while IFS= read -r app_id; do
-            [ -z "${app_id}" ] && continue
-            [[ "${app_id}" == \#* ]] && continue
-            echo "    Installing Flatpak: ${app_id}"
-            flatpak install --system -y --noninteractive flathub "${app_id}" || true
-        done < /usr/share/vortexos/flatpaks/preinstall.list
-    fi
-fi
-
 mkdir -p /var/lib/vortexos
 touch /var/lib/vortexos/.firstboot-done
-echo "==> [VortexOS Firstboot] Complete."
+echo "==> [VortexOS Firstboot] Fast local setup complete."

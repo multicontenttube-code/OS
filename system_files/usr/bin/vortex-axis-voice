@@ -103,7 +103,7 @@ class RealTimeVoiceCloner:
 
     def __init__(self, ref_wav: Path, cache_dir: Path | None = None, preferred_engine: str = "auto") -> None:
         self.ref_wav = ref_wav
-        self.cache_dir = cache_dir or (Path.home() / ".cache" / "vortexos" / "axis-voice")
+        self.cache_dir = self._resolve_writable_cache_dir(cache_dir)
         self.preferred_engine = preferred_engine
         self.engine_name = "initializing"
         self.sample_rate = 24000
@@ -113,8 +113,36 @@ class RealTimeVoiceCloner:
         self._voice_state = None
         self._load_engine()
 
+    @staticmethod
+    def _resolve_writable_cache_dir(explicit: Path | None = None) -> Path:
+        candidates: list[Path] = []
+        if explicit is not None:
+            candidates.append(explicit)
+        env_cache = os.environ.get("VORTEX_AXIS_VOICE_CACHE", "").strip()
+        if env_cache:
+            candidates.append(Path(env_cache))
+        candidates.append(Path("/var/cache/vortexos/axis-voice"))
+        try:
+            home = Path.home()
+            if str(home) not in ("", "/"):
+                candidates.append(home / ".cache" / "vortexos" / "axis-voice")
+        except Exception:
+            pass
+        candidates.append(Path(tempfile.gettempdir()) / "vortexos-axis-voice")
+
+        for cand in candidates:
+            try:
+                cand.mkdir(parents=True, exist_ok=True)
+                return cand
+            except OSError:
+                continue
+        return Path(tempfile.gettempdir())
+
     def _load_engine(self) -> None:
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            self.cache_dir = Path(tempfile.gettempdir())
         # 1. Primary: Kyutai Pocket TTS (~200ms TTFA on CPU, 6x real-time)
         if self.preferred_engine in ("auto", "pocket-tts"):
             try:

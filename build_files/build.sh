@@ -59,6 +59,7 @@ PACKAGES=(
     qt6-qtsvg
     qt6-qt5compat
     qt6-qtvirtualkeyboard
+    xcb-util-cursor
     plymouth
     plymouth-plugin-script
     rsms-inter-fonts
@@ -179,9 +180,17 @@ if [ -f /usr/lib/os-release ]; then
     fi
 fi
 
-# 6. Enable VortexOS systemd services & resolve power daemon conflict
+# 5b. Disable upstream Bazzite terminal MOTD so VortexOS displays its own branding cleanly
+rm -f /etc/profile.d/user-motd.sh /etc/profile.d/ublue-os-motd.sh /usr/etc/profile.d/user-motd.sh || true
+if [ -f /usr/libexec/ublue-motd ]; then
+    printf '#!/usr/bin/env bash\nexit 0\n' > /usr/libexec/ublue-motd
+    chmod 0755 /usr/libexec/ublue-motd
+fi
+
+# 6. Enable VortexOS systemd services & resolve power daemon / upstream repo conflicts
 # tuned-ppd provides the D-Bus PowerProfiles API, so mask standalone power-profiles-daemon
 systemctl mask power-profiles-daemon.service || true
+systemctl mask flatpak-add-fedora-repos.service || true
 systemctl enable tuned.service || true
 systemctl enable tuned-ppd.service || true
 systemctl enable thermald.service || true
@@ -191,6 +200,7 @@ systemctl enable bootc-fetch-apply-updates.timer || true
 systemctl enable vortex-gpu-probe.service
 systemctl enable vortex-power-boot.service
 systemctl enable vortex-firstboot.service
+systemctl enable vortex-flatpak-preinstall.service || true
 systemctl enable vortex-ydotoold.service || true
 systemctl enable vortex-axis-voice.service || true
 # Note: vortex-mode-watcher.service is triggered dynamically by udev (99-vortex-power-mode.rules)

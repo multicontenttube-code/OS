@@ -168,6 +168,7 @@ class ModeController:
         self,
         state_path: Path = Path("/run/vortexos/mode.json"),
         sddm_state_path: Path = Path("/etc/sddm.conf.d/30-vortexos-session.conf"),
+        plasmalogin_state_path: Path | None = None,
         power_root: Path = Path("/sys/class/power_supply"),
         runner: Callable[[list[str]], tuple[int, str]] | None = None,
         which: Callable[[str], str | None] = shutil.which,
@@ -176,6 +177,12 @@ class ModeController:
     ) -> None:
         self.state_path = state_path
         self.sddm_state_path = sddm_state_path
+        if plasmalogin_state_path is not None:
+            self.plasmalogin_state_path: Path | None = plasmalogin_state_path
+        elif sddm_state_path == Path("/etc/sddm.conf.d/30-vortexos-session.conf"):
+            self.plasmalogin_state_path = Path("/etc/plasmalogin.conf.d/30-vortexos-session.conf")
+        else:
+            self.plasmalogin_state_path = None
         self.power_root = power_root
         self.dry_run = dry_run
         self.which = which
@@ -275,17 +282,18 @@ class ModeController:
         else:
             self._exec(["systemctl", "start", "vortex-axis-voice.service"], commands_run, warnings)
 
-        # 4. Persist next session preference as an SDDM drop-in (writable /etc on bootc)
+        # 4. Persist next session preference for BOTH Plasma Login Manager (Fedora 44/45) & SDDM
         target_session = str(spec["target_session"])
         if not self.dry_run:
-            try:
-                self.sddm_state_path.parent.mkdir(parents=True, exist_ok=True)
-                self.sddm_state_path.write_text(
-                    f"# Auto-managed by vortex-mode ({mode})\n[Autologin]\nSession={target_session}\n",
-                    encoding="utf-8",
-                )
-            except OSError as exc:
-                warnings.append(f"Could not write SDDM drop-in {self.sddm_state_path}: {exc}")
+            dropin_body = f"# Auto-managed by vortex-mode ({mode})\n[Autologin]\nSession={target_session}\n"
+            for dm_path in (self.sddm_state_path, self.plasmalogin_state_path):
+                if dm_path is None:
+                    continue
+                try:
+                    dm_path.parent.mkdir(parents=True, exist_ok=True)
+                    dm_path.write_text(dropin_body, encoding="utf-8")
+                except OSError as exc:
+                    warnings.append(f"Could not write display-manager drop-in {dm_path}: {exc}")
 
         result = ModeTransitionResult(
             mode=mode,
@@ -309,7 +317,7 @@ class ModeController:
         # 5. Optional display session switch (Gaming Mode gamescope <-> Normal KDE Plasma)
         if switch_session:
             self._exec(
-                ["systemctl", "restart", "sddm.service"],
+                ["systemctl", "restart", "display-manager.service"],
                 commands_run,
                 warnings,
             )

@@ -1,10 +1,10 @@
 [Unit]
-Description=VortexOS First-Boot Setup (SDDM Autologin, Waydroid Firewall, Gaming Groups & Flatpaks)
+Description=VortexOS Fast First-Boot Setup (Autologin, Gaming Groups, Waydroid Firewall & GRUB Picker)
 # Use persistent state marker instead of ConditionFirstBoot=yes, because Anaconda bootc installs
-# pre-generate /etc/machine-id before initial boot.
+# pre-generate /etc/machine-id before initial boot. Runs <1s BEFORE display-manager (never downloads Flatpaks).
 ConditionPathExists=!/var/lib/vortexos/.firstboot-done
-After=network-online.target firewalld.service
-Wants=network-online.target
+After=local-fs.target firewalld.service
+Before=display-manager.service plasmalogin.service sddm.service
 
 [Service]
 Type=oneshot

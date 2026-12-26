@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# vortex-flatpak-preinstall — Background post-boot installer for pre-seeded gaming Flatpaks.
+# Runs asynchronously AFTER graphical.target so initial boot never stalls waiting on ~2.5 GB downloads.
+set -euo pipefail
+
+if ! command -v flatpak >/dev/null 2>&1; then
+    exit 0
+fi
+
+echo "==> [VortexOS Flatpaks] Ensuring Flathub remote and pre-seeded gaming apps..."
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+
+if [ -f /usr/share/vortexos/flatpaks/preinstall.list ]; then
+    while IFS= read -r app_id; do
+        [ -z "${app_id}" ] && continue
+        [[ "${app_id}" == \#* ]] && continue
+        echo "    Installing Flatpak: ${app_id}"
+        flatpak install --system -y --noninteractive flathub "${app_id}" || true
+    done < /usr/share/vortexos/flatpaks/preinstall.list
+fi
+
+mkdir -p /var/lib/vortexos
+touch /var/lib/vortexos/.flatpaks-done
+echo "==> [VortexOS Flatpaks] Background preinstall complete."
