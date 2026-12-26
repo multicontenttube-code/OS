@@ -56,11 +56,9 @@ ApplicationWindow {
                 else if (root.quickMenuOpen) root.quickMenuOpen = false
             } else if (act === "confirm" && vortex.activeMode === "gaming" && !root.quickMenuOpen && !root.addModalOpen) {
                 vortex.launchSelected()
-            } else if (act === "left" || act === "right" || act === "up" || act === "down") {
-                if (vortex.activeMode === "gaming" && gameGrid.count > 0) {
-                    var step = act === "left" ? -1 : (act === "right" ? 1 : (act === "up" ? -gameGrid.columns : gameGrid.columns))
-                    var nextIdx = Math.max(0, Math.min(gameGrid.count - 1, gameGrid.currentIndex + step))
-                    gameGrid.currentIndex = nextIdx
+            } else if (act === "left" || act === "right") {
+                if (vortex.activeMode === "gaming") {
+                    gamingConsole.stepSelection(act === "left" ? -1 : 1)
                 }
             } else if (act === "prev_tab" || act === "next_tab") {
                 var tabs = ["all", "windows", "linux", "android"]
@@ -97,135 +95,17 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        TopBar {
-            visible: vortex.activeMode !== "normal"
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 20
-            accentColor: root.accent
-            onToggleQuickMenu: root.quickMenuOpen = !root.quickMenuOpen
-        }
-
-        // ==================== 1. GAMING CONSOLE ENVIRONMENT ====================
-        RowLayout {
+        // ==================== 1. 3D PERSPECTIVE COVER-FLOW GAMING CONSOLE ====================
+        GamingConsole {
+            id: gamingConsole
             visible: vortex.activeMode === "gaming"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 0
-
-            OsRail {
-                Layout.fillHeight: true
-                Layout.margins: 16
-                Layout.rightMargin: 0
-                accentColor: root.accent
-                activeNav: vortex.platformFilter
-                onNavSelected: function(k) { vortex.setPlatformFilter(k) }
-                onSwitchDesktop: root.triggerModeSwitch("normal")
-                onOpenHud: root.quickMenuOpen = true
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.leftMargin: 22
-                Layout.rightMargin: 22
-                Layout.topMargin: 12
-                Layout.bottomMargin: 12
-                spacing: 16
-
-                HeroBanner {
-                    Layout.fillWidth: true
-                    game: vortex.selectedGame
-                    accentColor: root.accent
-                    onLaunchRequested: vortex.launchSelected()
-                    onOpenPerformance: root.quickMenuOpen = true
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-
-                    SegmentedControl {
-                        accentColor: root.accent
-                        currentValue: vortex.platformFilter
-                        items: [
-                            { value: "all", label: "ALL" },
-                            { value: "windows", label: "WINDOWS" },
-                            { value: "linux", label: "LINUX" },
-                            { value: "android", label: "ANDROID" }
-                        ]
-                        onSelected: function(val) { vortex.setPlatformFilter(String(val)) }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    TextField {
-                        id: searchField
-                        Layout.preferredWidth: 244
-                        height: 38
-                        placeholderText: "Search library..."
-                        placeholderTextColor: "#7E88A2"
-                        color: "#F5F6FA"
-                        font.pixelSize: 13
-                        leftPadding: 14
-                        rightPadding: 14
-                        onTextChanged: vortex.setSearchQuery(text)
-                        background: Rectangle {
-                            radius: 12
-                            color: "#BD13151B"
-                            border.width: searchField.activeFocus ? 2 : 1
-                            border.color: searchField.activeFocus ? "#5E8BFF" : "#20FFFFFF"
-                        }
-                    }
-
-                    Rectangle {
-                        height: 38
-                        implicitWidth: addBtnTxt.implicitWidth + 28
-                        radius: 12
-                        color: addBtnMouse.containsMouse ? "#CC222634" : "#BD13151B"
-                        border.width: 1
-                        border.color: "#28FFFFFF"
-                        Text { id: addBtnTxt; anchors.centerIn: parent; text: "+ ADD GAME"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.Bold }
-                        MouseArea { id: addBtnMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addModalOpen = true }
-                    }
-                }
-
-                GridView {
-                    id: gameGrid
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    focus: true
-
-                    readonly property int columns: Math.max(3, Math.floor((width + 14) / 172))
-                    cellWidth: Math.floor(width / columns)
-                    cellHeight: 234
-                    model: vortex.games
-
-                    delegate: Item {
-                        width: gameGrid.cellWidth
-                        height: gameGrid.cellHeight
-
-                        GameCard {
-                            anchors.fill: parent
-                            anchors.margins: 7
-                            gameData: modelData
-                            accentColor: root.accent
-                            selected: modelData && modelData.id === vortex.selectedGameId
-                            onActivated: { gameGrid.currentIndex = index; vortex.selectGame(modelData.id) }
-                            onLaunched: { gameGrid.currentIndex = index; vortex.launchGameById(modelData.id) }
-                        }
-                    }
-
-                    onCurrentIndexChanged: {
-                        if (currentIndex >= 0 && currentIndex < vortex.games.length) {
-                            vortex.selectGame(vortex.games[currentIndex].id)
-                        }
-                    }
-                    Keys.onReturnPressed: vortex.launchSelected()
-                    Keys.onEnterPressed: vortex.launchSelected()
-                }
-            }
+            accentColor: root.accent
+            onSwitchDesktop: root.triggerModeSwitch("normal")
+            onSwitchEnergy: root.triggerModeSwitch("energysave")
+            onOpenHud: root.quickMenuOpen = true
+            onOpenAddGame: root.addModalOpen = true
         }
 
         // ==================== 2. NORMAL DESKTOP ENVIRONMENT (AETHER TACTILE) ====================
@@ -250,25 +130,8 @@ ApplicationWindow {
             Layout.fillHeight: true
             accentColor: root.accent
             onSwitchToGaming: root.triggerModeSwitch("gaming")
-        }
-
-        // Subtle Bottom Telemetry Strip (Gaming & Energy modes only)
-        Rectangle {
-            visible: vortex.activeMode !== "normal"
-            Layout.fillWidth: true
-            height: 32
-            color: "#CC07090E"
-            Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: "#18FFFFFF" }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 24
-                anchors.rightMargin: 24
-                spacing: 10
-                Rectangle { width: 6; height: 6; radius: 3; color: root.accent }
-                Text { Layout.fillWidth: true; text: vortex.toastMessage; color: "#9AA2B8"; font.pixelSize: 12; elide: Text.ElideRight }
-                Text { text: vortex.waydroidGpuBadge + "  ·  F1 Quick HUD"; color: "#8E98B4"; font.pixelSize: 11 }
-            }
+            onSwitchToDesktop: root.triggerModeSwitch("normal")
+            onRequestLock: vortex.lockSession()
         }
     }
 

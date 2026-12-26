@@ -287,6 +287,37 @@ def discover_waydroid_apps() -> list[GameEntry]:
         return []
 
 
+_SYSTEM_DESKTOP_EXCLUDE_PREFIXES = (
+    "vortex-",
+    "bazzite-",
+    "steam",
+    "com.valvesoftware.steam",
+    "com.heroicgameslauncher.",
+    "net.lutris.",
+    "waydroid",
+    "com.github.matoking.protontricks",
+    "net.davidotek.pupgui2",
+    "com.moonlight_stream.",
+    "gamescope",
+    "mangohud",
+    "goverlay",
+    "wine",
+    "winetricks",
+)
+
+_SYSTEM_DESKTOP_EXCLUDE_TITLES = {
+    "steam",
+    "steam big picture mode",
+    "steam (runtime)",
+    "heroic games launcher",
+    "lutris",
+    "protontricks",
+    "protonup-qt",
+    "moonlight",
+    "waydroid",
+}
+
+
 def discover_linux_desktop_games(apps_dirs: list[Path] | None = None) -> list[GameEntry]:
     dirs = apps_dirs or [
         Path.home() / ".local" / "share" / "applications",
@@ -298,15 +329,20 @@ def discover_linux_desktop_games(apps_dirs: list[Path] | None = None) -> list[Ga
         if not app_dir.is_dir():
             continue
         for desktop in sorted(app_dir.glob("*.desktop")):
+            stem_low = desktop.stem.lower()
+            if stem_low.startswith(_SYSTEM_DESKTOP_EXCLUDE_PREFIXES):
+                continue
             text = desktop.read_text(encoding="utf-8", errors="ignore")
             if "Categories=" not in text or "Game" not in text:
+                continue
+            if re.search(r"^(?:NoDisplay|Hidden)=true\s*$", text, re.MULTILINE | re.IGNORECASE):
                 continue
             name_m = re.search(r"^Name=(.+)$", text, re.MULTILINE)
             exec_m = re.search(r"^Exec=(.+)$", text, re.MULTILINE)
             if not name_m or not exec_m:
                 continue
             title = name_m.group(1).strip()
-            if title in seen or title.lower() in ("steam", "heroic games launcher", "lutris"):
+            if title in seen or title.lower() in _SYSTEM_DESKTOP_EXCLUDE_TITLES:
                 continue
             seen.add(title)
             exec_cmd = re.sub(r"\s+%[fFuUdDnNickvm]", "", exec_m.group(1)).strip()

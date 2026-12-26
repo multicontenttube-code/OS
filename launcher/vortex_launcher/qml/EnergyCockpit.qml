@@ -7,11 +7,48 @@ Item {
     id: energy
     property color accentColor: "#2DD4A0"
     signal switchToGaming()
+    signal switchToDesktop()
+    signal requestLock()
+
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#091513" }
+            GradientStop { position: 1.0; color: "#050809" }
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
-        spacing: 20
+        spacing: 18
+
+        // Eco Horizon Floating Header Bar (matches browser preview #env-energy)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Image { width: 20; height: 20; source: vortex.uiIconUri("battery-charging") }
+            Text { text: "VortexOS Eco Horizon"; color: "#F5F6FA"; font.pixelSize: 16; font.weight: Font.Bold }
+            Item { Layout.fillWidth: true }
+            Rectangle {
+                height: 34; implicitWidth: edT.implicitWidth + 24; radius: 17
+                color: edM.containsMouse ? "#28FFFFFF" : "#B810161A"; border.width: 1; border.color: "#2AFFFFFF"
+                Text { id: edT; anchors.centerIn: parent; text: "Return to Desktop"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                MouseArea { id: edM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: energy.switchToDesktop() }
+            }
+            Rectangle {
+                height: 34; implicitWidth: egT.implicitWidth + 24; radius: 17
+                color: egM.containsMouse ? "#2E5E8BFF" : "#B810161A"; border.width: 1; border.color: "#2AFFFFFF"
+                Text { id: egT; anchors.centerIn: parent; text: "Gaming Mode"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                MouseArea { id: egM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: energy.switchToGaming() }
+            }
+            Rectangle {
+                height: 34; implicitWidth: elT.implicitWidth + 24; radius: 17
+                color: elM.containsMouse ? "#28FFFFFF" : "#B810161A"; border.width: 1; border.color: "#2AFFFFFF"
+                Text { id: elT; anchors.centerIn: parent; text: "Lock"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                MouseArea { id: elM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: energy.requestLock() }
+            }
+        }
 
         // Eco Horizon Hero Card with Circular SVG/Canvas Battery Endurance Ring
         Rectangle {

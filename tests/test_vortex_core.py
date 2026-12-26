@@ -1151,18 +1151,33 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
             self.assertIsNone(strict_pat.search(text), f"Strict Qt6 int float found in {qml_file.name}")
             self.assertIsNone(semi_obj_pat.search(text), f"Illegal '}}; Object' semicolon in {qml_file.name}")
 
-        # 2. Aether Tactile Desktop Workspace includes Gaussian Magnetic Spine Dock + Circular Radial Right-Click Wheel
+        # 2. Aether Tactile Desktop Workspace + 3D Perspective Cover-Flow Gaming Console
         desk_qml = (qml_dir / "DesktopWorkspace.qml").read_text(encoding="utf-8")
+        gm_qml = (qml_dir / "GamingConsole.qml").read_text(encoding="utf-8")
         app_py = (REPO_ROOT / "launcher/vortex_launcher/app.py").read_text(encoding="utf-8")
         autostart = (REPO_ROOT / "system_files/etc/xdg/autostart/vortex-launcher-firstboot.desktop").read_text(encoding="utf-8")
         self.assertIn("id: radialWheel", desk_qml)
         self.assertIn("Qt.RightButton", desk_qml)
         self.assertIn("Math.exp(-(dist * dist) / (2.0 * 72.0 * 72.0))", desk_qml)
         self.assertIn("id: dockHover", desk_qml)
+        self.assertIn("id: gmHeroImg", gm_qml)
+        self.assertIn("axis { x: 0; y: 1; z: 0 }", gm_qml)
+        self.assertIn("GAMESCOPE · scx_lavd · /dev/ntsync", gm_qml)
         self.assertIn("--desktop-shell", app_py)
         self.assertIn("def runShellCommand", app_py)
         self.assertIn("def launchNativeApp", app_py)
         self.assertIn("--desktop-shell", autostart)
+
+        # 2b. Linux desktop game scanner skips VortexOS/Steam/system utilities & NoDisplay=true
+        from vortex_launcher.library import discover_linux_desktop_games
+        with tempfile.TemporaryDirectory() as tmp:
+            app_dir = Path(tmp)
+            (app_dir / "vortex-launcher.desktop").write_text("[Desktop Entry]\nName=VortexOS\nExec=vortex-launcher\nCategories=Game;\n", encoding="utf-8")
+            (app_dir / "steam-big-picture.desktop").write_text("[Desktop Entry]\nName=Steam Big Picture Mode\nExec=steam\nCategories=Game;\n", encoding="utf-8")
+            (app_dir / "hidden-tool.desktop").write_text("[Desktop Entry]\nName=Hidden\nExec=foo\nNoDisplay=true\nCategories=Game;\n", encoding="utf-8")
+            (app_dir / "supertuxkart.desktop").write_text("[Desktop Entry]\nName=SuperTuxKart\nExec=supertuxkart\nCategories=Game;\n", encoding="utf-8")
+            found_lnx = discover_linux_desktop_games([app_dir])
+            self.assertEqual([g.title for g in found_lnx], ["SuperTuxKart"])
 
         # 3. Blender 3D Plymouth animation (68 PNG frames + fullscreen cover scaling + dracut --include)
         ply_dir = REPO_ROOT / "system_files/usr/share/vortexos/plymouth/vortexos"
