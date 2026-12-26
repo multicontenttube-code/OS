@@ -102,7 +102,7 @@ Item {
                     ColumnLayout {
                         id: hwBox; anchors.fill: parent; anchors.margins: 14; spacing: 6
                         Text { text: "GPU: " + vortex.gpuSummary; color: "#F2F4F8"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        Text { text: "Android Acceleration: " + vortex.waydroidGpuBadge; color: "#6EE7B7"; font.pixelSize: 12.5 }
+                        Text { text: "Android Acceleration: " + vortex.waydroidGpuBadge; color: "#6EE7B7"; font.pixelSize: 13 }
                         Text { text: "Memory & Swap: " + vortex.ramSummary + " (zram zstd active)"; color: "#9BA1B4"; font.pixelSize: 12 }
                     }
                 }
@@ -126,7 +126,7 @@ Item {
                         }
                         ColumnLayout {
                             spacing: 1
-                            Text { text: fullNameField.text.trim().length > 0 ? fullNameField.text.trim() : "Your Name"; color: "#F5F6FA"; font.pixelSize: 13.5; font.weight: Font.Bold }
+                            Text { text: fullNameField.text.trim().length > 0 ? fullNameField.text.trim() : "Your Name"; color: "#F5F6FA"; font.pixelSize: 14; font.weight: Font.Bold }
                             Text {
                                 property string previewU: oobe.slugUsername(usernameField.text || fullNameField.text) || "username"
                                 text: "@" + previewU + "  ·  /home/" + previewU
@@ -143,7 +143,7 @@ Item {
                         id: fullNameField
                         Layout.fillWidth: true; height: 38
                         placeholderText: "Full Name (e.g. Alex Carter)"
-                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.pixelSize: 12.5
+                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.pixelSize: 13
                         background: Rectangle { radius: 9; color: "#12FFFFFF"; border.width: 1; border.color: fullNameField.activeFocus ? oobe.accentColor : "#22FFFFFF" }
                         onTextChanged: {
                             oobe.accountError = ""
@@ -158,7 +158,7 @@ Item {
                         id: usernameField
                         Layout.fillWidth: true; height: 38
                         placeholderText: "Username (e.g. alex)"
-                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.family: "monospace"; font.pixelSize: 12.5
+                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.family: "monospace"; font.pixelSize: 13
                         background: Rectangle { radius: 9; color: "#12FFFFFF"; border.width: 1; border.color: usernameField.activeFocus ? oobe.accentColor : "#22FFFFFF" }
                         onTextEdited: {
                             oobe.accountError = ""
@@ -173,7 +173,7 @@ Item {
                         Layout.fillWidth: true; height: 38
                         echoMode: TextInput.Password
                         placeholderText: "Password (blank = Enter unlock)"
-                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.pixelSize: 12.5
+                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.pixelSize: 13
                         background: Rectangle { radius: 9; color: "#12FFFFFF"; border.width: 1; border.color: passwordField.activeFocus ? oobe.accentColor : "#22FFFFFF" }
                         onTextChanged: oobe.accountError = ""
                     }
@@ -183,7 +183,7 @@ Item {
                         Layout.fillWidth: true; height: 38
                         echoMode: TextInput.Password
                         placeholderText: "Confirm Password"
-                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.pixelSize: 12.5
+                        placeholderTextColor: "#7E88A2"; color: "#F5F6FA"; font.pixelSize: 13
                         background: Rectangle { radius: 9; color: "#12FFFFFF"; border.width: 1; border.color: passwordConfirmField.activeFocus ? oobe.accentColor : "#22FFFFFF" }
                         onTextChanged: oobe.accountError = ""
                     }
@@ -192,7 +192,7 @@ Item {
                 Text {
                     visible: oobe.accountError.length > 0
                     text: oobe.accountError
-                    color: "#FCA5A5"; font.pixelSize: 11.5; font.weight: Font.DemiBold
+                    color: "#FCA5A5"; font.pixelSize: 12; font.weight: Font.DemiBold
                 }
                 Item { Layout.fillHeight: true }
             }
@@ -204,7 +204,7 @@ Item {
                 Text { text: "Power & Startup Boot Menu"; color: "#F5F6FA"; font.pixelSize: 24; font.weight: Font.Bold }
                 Text {
                     text: "• AC Power -> Gaming Mode  |  Battery -> Eco Horizon  |  Desktop anytime\n• " + (vortex.hasOtherOs ? "Dual/Multi-Boot detected in UEFI — choose how startup behaves:" : "Single-Boot detected (VortexOS only) — fast direct boot enabled by default:")
-                    color: "#CBD5E1"; font.pixelSize: 12.5; lineHeight: 1.4; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                    color: "#CBD5E1"; font.pixelSize: 13; lineHeight: 1.4; wrapMode: Text.WordWrap; Layout.fillWidth: true
                 }
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: bootCol.implicitHeight + 24; radius: 14

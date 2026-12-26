@@ -61,11 +61,16 @@ def scan_desktop_items(desktop_dir: Path | None = None, preview: bool = False) -
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="vortex-launcher", description="VortexOS Unified Shell")
     parser.add_argument("--gaming-mode", action="store_true", help="Run fullscreen inside gamescope.")
+    parser.add_argument(
+        "--desktop-shell",
+        action="store_true",
+        help="Run fullscreen as the Aether Tactile desktop shell on KDE Plasma Wayland.",
+    )
     parser.add_argument("--preview", action="store_true", help="Run in desktop preview mode with boot & lock screen.")
     args = parser.parse_args(argv)
 
     try:
-        from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
+        from PySide6.QtCore import QObject, Property, Signal, Slot, QTimer, QUrl
         from PySide6.QtGui import QFont, QGuiApplication
         from PySide6.QtQml import QQmlApplicationEngine
     except ImportError:
@@ -107,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
             self._platform_filter = "all"
             self._search_query = ""
             self._toast_message = "VortexOS Ready · Windows, Linux & Android Runtimes Online"
+            self._shell_cwd = Path.home()
             self._desktop_items: list[dict] = scan_desktop_items(preview=args.preview)
             self._all_games: list[GameEntry] = self._library.all_games()
             self._selected_id: str = self._all_games[0].id if self._all_games else ""
@@ -341,7 +347,17 @@ def main(argv: list[str] | None = None) -> int:
 
         @Property(bool, constant=True)
         def isFullscreen(self) -> bool:
-            return bool(args.gaming_mode)
+            return bool(args.gaming_mode or args.desktop_shell)
+
+        @Property(str, notify=stateChanged)
+        def shellCwd(self) -> str:
+            home = str(Path.home())
+            cur = str(self._shell_cwd)
+            if cur == home:
+                return "~"
+            if cur.startswith(home + "/") or cur.startswith(home + "\\"):
+                return "~" + cur[len(home):].replace("\\", "/")
+            return cur.replace("\\", "/")
 
         @Slot(str, result=str)
         def appIconUri(self, name: str) -> str:
@@ -735,10 +751,74 @@ def main(argv: list[str] | None = None) -> int:
             fname = self._bridge.axis_config_store.config.full_name.strip().split(" ")[0]
             self._notify(f"Welcome, {fname}!" if fname else "Welcome to VortexOS 2.0!")
 
-        @Slot()
-        def openOobe(self) -> None:
-            self._oobe_pending = True
-            self.stateChanged.emit()
+        @Slot(str, result=str)
+        def runShellCommand(self, raw_cmd: str) -> str:
+            cmd_text = raw_cmd.strip()
+            if not cmd_text:
+                return ""
+            if cmd_text == "clear":
+                return "__CLEAR__"
+            if cmd_text == "cd" or cmd_text.startswith("cd "):
+                target_arg = cmd_text[2:].strip()
+                dest = Path.home() if not target_arg else Path(target_arg).expanduser()
+                if not dest.is_absolute():
+                    dest = (self._shell_cwd / dest).resolve()
+                if dest.is_dir():
+                    self._shell_cwd = dest
+                    self.stateChanged.emit()
+                    return ""
+                return f"bash: cd: {target_arg}: No such file or directory"
+            if args.preview and not sys.platform.startswith("linux"):
+                return f"[preview] Executed in {self.shellCwd}: {cmd_text}"
+            try:
+                proc = subprocess.run(
+                    ["/bin/bash", "-lc", cmd_text],
+                    cwd=str(self._shell_cwd),
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                )
+                out = (proc.stdout + proc.stderr).rstrip()
+                self.refreshDesktopItems()
+                return out
+            except subprocess.TimeoutExpired:
+                return f"[timeout] Command exceeded 10s limit: {cmd_text}"
+            except OSError as exc:
+                return f"[error] {exc}"
+
+        @Slot(str, result=bool)
+        def launchNativeApp(self, app_id: str) -> bool:
+            app_cmds: dict[str, list[list[str]]] = {
+                "browser": [["firefox"], ["flatpak", "run", "org.mozilla.firefox"]],
+                "files": [["dolphin"], ["xdg-open", str(Path.home())]],
+                "terminal": [["konsole"], ["ptyxis"]],
+                "monitor": [["plasma-systemmonitor"], ["ksysguard"]],
+                "settings": [["systemsettings"]],
+                "steam": [["steam"]],
+                "heroic": [["flatpak", "run", "com.heroicgameslauncher.hgl"]],
+                "android": [["waydroid", "show-full-ui"]],
+            }
+            if args.preview and not sys.platform.startswith("linux"):
+                self._notify(f"[preview] Native app launch: {app_id}")
+                return False
+            for candidate in app_cmds.get(app_id, []):
+                if shutil.which(candidate[0]):
+                    try:
+                        subprocess.Popen(
+                            candidate,
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            start_new_session=True,
+                        )
+                        self._notify(f"Launched {candidate[0]}")
+                        return True
+                    except OSError:
+                        continue
+            self._notify(f"App '{app_id}' is not installed yet.")
+            return False
 
         @Slot(str, str, str)
         def addCustomGame(self, title: str, platform_name: str, target: str) -> None:
@@ -824,4 +904,6 @@ def main(argv: list[str] | None = None) -> int:
     engine.load(QUrl.fromLocalFile(str(qml_main)))
     if not engine.rootObjects():
         return 1
+    if args.desktop_shell:
+        QTimer.singleShot(350, backend.playBootAudio)
     return app.exec()

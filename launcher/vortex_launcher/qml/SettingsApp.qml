@@ -71,7 +71,7 @@ RowLayout {
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 11; anchors.rightMargin: 10; spacing: 10
                         Image { width: 14; height: 14; source: vortex.uiIconUri(modelData.ico); opacity: on ? 1.0 : 0.7 }
-                        Text { text: modelData.label; color: on ? "#F5F6FA" : "#B8C0D6"; font.pixelSize: 12.5; font.weight: on ? Font.Bold : Font.Normal; Layout.fillWidth: true }
+                        Text { text: modelData.label; color: on ? "#F5F6FA" : "#B8C0D6"; font.pixelSize: 13; font.weight: on ? Font.Bold : Font.Normal; Layout.fillWidth: true }
                     }
                     MouseArea {
                         id: sMouse
@@ -122,7 +122,7 @@ RowLayout {
                     color: "#0DFFFFFF"; border.width: 1; border.color: "#1BFFFFFF"
                     ColumnLayout {
                         id: sysCol; anchors.fill: parent; anchors.margins: 14; spacing: 8
-                        Text { text: "Linux 7.1.8-ogc (ntsync + binder_linux + sched_ext) · " + vortex.gpuSummary; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: "Linux 7.1.8-ogc (ntsync + binder_linux + sched_ext) · " + vortex.gpuSummary; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
                         Text { text: "Memory: " + vortex.ramSummary + " + zram0  ·  " + vortex.waydroidGpuBadge; color: "#A7B0C6"; font.pixelSize: 12 }
                     }
                 }
@@ -138,8 +138,8 @@ RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 10
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 2
-                                Text { text: modelData.label + (modelData.is_pinned ? " · PINNED" : ""); color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
-                                Text { text: modelData.digest + " · " + modelData.timestamp; color: "#9AA2B8"; font.family: "monospace"; font.pixelSize: 10.5 }
+                                Text { text: modelData.label + (modelData.is_pinned ? " · PINNED" : ""); color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
+                                Text { text: modelData.digest + " · " + modelData.timestamp; color: "#9AA2B8"; font.family: "monospace"; font.pixelSize: 11 }
                             }
                             Rectangle {
                                 height: 30; implicitWidth: pinLbl.implicitWidth + 18; radius: 8; color: "#1AFFFFFF"
@@ -181,7 +181,7 @@ RowLayout {
                     }
                     Rectangle {
                         height: 32; implicitWidth: upLbl.implicitWidth + 20; radius: 9; color: "#1AFFFFFF"; border.width: 1; border.color: "#2AFFFFFF"
-                        Text { id: upLbl; anchors.centerIn: parent; text: "+ Custom Image"; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: Font.DemiBold }
+                        Text { id: upLbl; anchors.centerIn: parent; text: "+ Custom Image"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: customWpDialog.open() }
                     }
                 }
@@ -335,7 +335,7 @@ RowLayout {
                     Text {
                         anchors.centerIn: parent
                         text: vortex.hasOtherOs ? "Switch OS (Windows, Linux, macOS, UEFI Menu)" : "Single-Boot Detected · Reboot to UEFI Firmware Setup"
-                        color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold
+                        color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold
                     }
                     MouseArea {
                         id: swBtnM
@@ -386,12 +386,12 @@ RowLayout {
                             }
                             Rectangle {
                                 height: 36; implicitWidth: 112; radius: 8; color: "#265E8BFF"; border.width: 1; border.color: "#555E8BFF"
-                                Text { anchors.centerIn: parent; text: "Fetch Models"; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: Font.Bold }
+                                Text { anchors.centerIn: parent; text: "Fetch Models"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.Bold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.fetchAxisModels(settingsAxisKey.text) }
                             }
                             Rectangle {
                                 height: 36; implicitWidth: 70; radius: 8; color: settingsRoot.accentColor
-                                Text { anchors.centerIn: parent; text: "Save"; color: "#FFFFFF"; font.pixelSize: 11.5; font.weight: Font.Bold }
+                                Text { anchors.centerIn: parent; text: "Save"; color: "#FFFFFF"; font.pixelSize: 12; font.weight: Font.Bold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.saveAxisApiConfig(settingsAxisKey.text, (vortex.axisConfig && vortex.axisConfig.model) ? vortex.axisConfig.model : "gemini-2.5-flash-lite") }
                             }
                         }
@@ -415,7 +415,7 @@ RowLayout {
                         border.color: (vortex.axisConfig && vortex.axisConfig.voice_enrolled) ? "#552DD4A0" : "#1BFFFFFF"
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 2
-                            Text { text: "Owner Voiceprint (Voice-Only)"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
+                            Text { text: "Owner Voiceprint (Voice-Only)"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
                             Text {
                                 text: (vortex.axisConfig && vortex.axisConfig.voice_enrolled) ? ("Enrolled (" + vortex.axisConfig.voice_samples_count + "/3)") : "Click to enroll owner voice"
                                 color: (vortex.axisConfig && vortex.axisConfig.voice_enrolled) ? "#6EE7B7" : "#9AA2B8"; font.pixelSize: 11
@@ -428,7 +428,7 @@ RowLayout {
                         border.color: (vortex.axisConfig && vortex.axisConfig.face_enrolled) ? "#552DD4A0" : "#1BFFFFFF"
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 10; spacing: 2
-                            Text { text: "Face Scanner (2nd Option)"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
+                            Text { text: "Face Scanner (2nd Option)"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
                             Text {
                                 text: (vortex.axisConfig && vortex.axisConfig.face_enrolled) ? "Face Enrolled" : "Click to enroll webcam face"
                                 color: (vortex.axisConfig && vortex.axisConfig.face_enrolled) ? "#6EE7B7" : "#9AA2B8"; font.pixelSize: 11
@@ -483,8 +483,8 @@ RowLayout {
                             Layout.fillWidth: true
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { text: "Gemini Vision (Google AI Studio Free Tier)"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
-                                Text { text: "Wayland screen capture (grim/spectacle) -> Gemini multimodal (blocked on Lock Screen)"; color: "#9AA2B8"; font.pixelSize: 10.5 }
+                                Text { text: "Gemini Vision (Google AI Studio Free Tier)"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
+                                Text { text: "Wayland screen capture (grim/spectacle) -> Gemini multimodal (blocked on Lock Screen)"; color: "#9AA2B8"; font.pixelSize: 11 }
                             }
                             ToggleSwitch {
                                 checked: Boolean(!vortex.axisConfig || vortex.axisConfig.vision_enabled !== false)
@@ -497,8 +497,8 @@ RowLayout {
                             Layout.fillWidth: true
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { text: "Axis Hands (Keyboard & Mouse via ydotool)"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
-                                Text { text: "Wayland /dev/uinput automation in Desktop Mode only (blocked on Lock Screen & Gaming)"; color: "#9AA2B8"; font.pixelSize: 10.5 }
+                                Text { text: "Axis Hands (Keyboard & Mouse via ydotool)"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
+                                Text { text: "Wayland /dev/uinput automation in Desktop Mode only (blocked on Lock Screen & Gaming)"; color: "#9AA2B8"; font.pixelSize: 11 }
                             }
                             ToggleSwitch {
                                 checked: Boolean(!vortex.axisConfig || vortex.axisConfig.hands_enabled !== false)
@@ -511,8 +511,8 @@ RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { text: "Real-Time Cloned Voice (Sheldon · Kyutai Pocket TTS)"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
-                                Text { text: "Local 127.0.0.1:8787 daemon · Reference: axis-sheldon-ref.wav (~200ms CPU)"; color: "#6EE7B7"; font.pixelSize: 10.5 }
+                                Text { text: "Real-Time Cloned Voice (Sheldon · Kyutai Pocket TTS)"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
+                                Text { text: "Local 127.0.0.1:8787 daemon · Reference: axis-sheldon-ref.wav (~200ms CPU)"; color: "#6EE7B7"; font.pixelSize: 11 }
                             }
                             Rectangle {
                                 height: 30; implicitWidth: 104; radius: 8; color: "#225E8BFF"; border.width: 1; border.color: "#555E8BFF"

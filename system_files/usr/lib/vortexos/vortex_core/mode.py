@@ -191,9 +191,21 @@ class ModeController:
 
     @staticmethod
     def _default_runner(cmd: list[str]) -> tuple[int, str]:
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        output = (proc.stdout + "\n" + proc.stderr).strip()
-        return proc.returncode, output
+        try:
+            proc = subprocess.run(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+            output = (proc.stdout + "\n" + proc.stderr).strip()
+            return proc.returncode, output
+        except subprocess.TimeoutExpired:
+            return 124, f"Command timed out after 8s: {' '.join(cmd)}"
+        except OSError as exc:
+            return 127, str(exc)
 
     def _exec(
         self,
@@ -277,10 +289,11 @@ class ModeController:
             )
 
         # 3b. Suspend Axis voice cloning daemon during Gaming & Energy Save so games get 100% CPU/RAM
+        # Always pass --no-block so boot-time mode selection never deadlocks systemd's transaction queue.
         if mode in ("gaming", "energysave"):
-            self._exec(["systemctl", "stop", "vortex-axis-voice.service"], commands_run, warnings)
+            self._exec(["systemctl", "stop", "--no-block", "vortex-axis-voice.service"], commands_run, warnings)
         else:
-            self._exec(["systemctl", "start", "vortex-axis-voice.service"], commands_run, warnings)
+            self._exec(["systemctl", "start", "--no-block", "vortex-axis-voice.service"], commands_run, warnings)
 
         # 4. Persist next session preference for BOTH Plasma Login Manager (Fedora 44/45) & SDDM
         target_session = str(spec["target_session"])

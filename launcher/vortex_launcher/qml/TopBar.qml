@@ -39,9 +39,9 @@ Item {
                 spacing: 10
 
                 VortexLogo { width: 18; height: 18; accentColor: bar.accentColor }
-                Text { text: "VORTEX OS"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold; font.letterSpacing: 1.4 }
+                Text { text: "VORTEX OS"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: 1.4 }
                 Rectangle { width: 1; height: 14; color: "#22FFFFFF" }
-                Text { text: vortex.gpuSummary; color: "#9AA2B8"; font.pixelSize: 11.5; font.weight: Font.Medium }
+                Text { text: vortex.gpuSummary; color: "#9AA2B8"; font.pixelSize: 12; font.weight: Font.Medium }
             }
         }
 
@@ -88,7 +88,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 10
 
-                Text { text: vortex.powerLabel; color: "#A7B0C6"; font.pixelSize: 11.5; font.weight: Font.Medium }
+                Text { text: vortex.powerLabel; color: "#A7B0C6"; font.pixelSize: 12; font.weight: Font.Medium }
                 Rectangle { width: 1; height: 14; color: "#22FFFFFF" }
                 Text { text: bar.clockText; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.Bold }
 
@@ -99,7 +99,7 @@ Item {
                     color: hudMouse.containsMouse ? "#385E8BFF" : "#1C5E8BFF"
                     border.width: 1
                     border.color: "#555E8BFF"
-                    Text { id: hudTxt; anchors.centerIn: parent; text: "Quick HUD"; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: Font.Bold }
+                    Text { id: hudTxt; anchors.centerIn: parent; text: "Quick HUD"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.Bold }
                     MouseArea { id: hudMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.toggleQuickMenu() }
                 }
             }

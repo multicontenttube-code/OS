@@ -1007,11 +1007,11 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
             ctl.apply_mode("energysave")
             self.assertIn(["brightnessctl", "--min-value=20", "set", "55%"], ran)
             self.assertNotIn(["brightnessctl", "set", "55%-"], ran)
-            self.assertIn(["systemctl", "stop", "vortex-axis-voice.service"], ran)
+            self.assertIn(["systemctl", "stop", "--no-block", "vortex-axis-voice.service"], ran)
 
             ran.clear()
             ctl.apply_mode("normal")
-            self.assertIn(["systemctl", "start", "vortex-axis-voice.service"], ran)
+            self.assertIn(["systemctl", "start", "--no-block", "vortex-axis-voice.service"], ran)
 
         # 3. bootc immutability & Bazzite/Fedora 45 dnf5 safety
         build_sh = (REPO_ROOT / "build_files/build.sh").read_text(encoding="utf-8")
@@ -1138,6 +1138,56 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         self.assertIn("timeout=2", periph_src)
         self.assertNotIn("DEFAULT_REF_CANDIDATES =", voice_py)
         self.assertIn("len(parents) > 3", voice_py)
+
+    def test_aether_qml_shell_3d_plymouth_fastboot_and_voice_venv(self) -> None:
+        import re
+
+        # 1. Zero fractional strict-int QML assignments (Qt 6.10+ rejects float font.pixelSize / border.width)
+        qml_dir = REPO_ROOT / "launcher" / "vortex_launcher" / "qml"
+        strict_pat = re.compile(r"\b(font\.pixelSize|border\.width)\s*:\s*[^;\n]*\b[0-9]+\.[0-9]+\b")
+        for qml_file in sorted(qml_dir.glob("*.qml")):
+            text = qml_file.read_text(encoding="utf-8")
+            self.assertIsNone(strict_pat.search(text), f"Strict Qt6 int float found in {qml_file.name}")
+
+        # 2. Aether Tactile Desktop Workspace includes Gaussian Magnetic Spine Dock + Circular Radial Right-Click Wheel
+        desk_qml = (qml_dir / "DesktopWorkspace.qml").read_text(encoding="utf-8")
+        app_py = (REPO_ROOT / "launcher/vortex_launcher/app.py").read_text(encoding="utf-8")
+        autostart = (REPO_ROOT / "system_files/etc/xdg/autostart/vortex-launcher-firstboot.desktop").read_text(encoding="utf-8")
+        self.assertIn("id: radialWheel", desk_qml)
+        self.assertIn("Qt.RightButton", desk_qml)
+        self.assertIn("Math.exp(-(dist * dist) / (2.0 * 72.0 * 72.0))", desk_qml)
+        self.assertIn("id: dockHover", desk_qml)
+        self.assertIn("--desktop-shell", app_py)
+        self.assertIn("def runShellCommand", app_py)
+        self.assertIn("def launchNativeApp", app_py)
+        self.assertIn("--desktop-shell", autostart)
+
+        # 3. Blender 3D Plymouth animation (68 PNG frames + dracut --include)
+        ply_dir = REPO_ROOT / "system_files/usr/share/vortexos/plymouth/vortexos"
+        frames = sorted(ply_dir.glob("frame-*.png"))
+        self.assertEqual(len(frames), 68)
+        self.assertTrue(frames[0].read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertIn("FRAME_COUNT = 68", (ply_dir / "vortexos.script").read_text(encoding="utf-8"))
+
+        # 4. Fast-boot masks, greenboot instant-pass drop-in, power-boot timeout, --no-block, and venv abspath fix
+        build_sh = (REPO_ROOT / "build_files/build.sh").read_text(encoding="utf-8")
+        for svc in (
+            "bazzite-hardware-setup.service",
+            "input-remapper.service",
+            "fedora-atomic-desktop-mandb-update.service",
+            "NetworkManager-wait-online.service",
+        ):
+            self.assertIn(f"systemctl mask {svc}", build_sh)
+        self.assertIn("--include /usr/share/plymouth/themes/vortexos", build_sh)
+
+        gb_dropin = (REPO_ROOT / "system_files/etc/systemd/system/greenboot-healthcheck.service.d/10-vortex-fast.conf").read_text(encoding="utf-8")
+        self.assertIn("ExecStart=/usr/bin/true", gb_dropin)
+        self.assertIn("TimeoutStartSec=15s", (REPO_ROOT / "system_files/etc/systemd/system/vortex-power-boot.service").read_text(encoding="utf-8"))
+        mode_py = (REPO_ROOT / "system_files/usr/lib/vortexos/vortex_core/mode.py").read_text(encoding="utf-8")
+        self.assertIn("--no-block", mode_py)
+        self.assertIn("timeout=8", mode_py)
+        voice_py = (REPO_ROOT / "system_files/usr/bin/vortex-axis-voice").read_text(encoding="utf-8")
+        self.assertIn("os.path.abspath(sys.executable) != str(_VENV_PY)", voice_py)
 
 
 if __name__ == "__main__":

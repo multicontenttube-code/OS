@@ -62,7 +62,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             text: "ECO HORIZON"
                             color: "#6EE7B7"
-                            font.pixelSize: 9.5
+                            font.pixelSize: 10
                             font.weight: Font.Bold
                             font.letterSpacing: 1.5
                         }
@@ -77,7 +77,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             text: vortex.packagePower
                             color: "#2DD4A0"
-                            font.pixelSize: 12.5
+                            font.pixelSize: 13
                             font.weight: Font.Bold
                         }
                     }
@@ -137,8 +137,8 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: 12
                                 spacing: 4
-                                Text { text: modelData.k; color: "#7E8B98"; font.pixelSize: 9.5; font.weight: Font.Bold; font.letterSpacing: 1.0 }
-                                Text { text: modelData.v; color: "#E6FAF2"; font.pixelSize: 12.5; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: modelData.k; color: "#7E8B98"; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.0 }
+                                Text { text: modelData.v; color: "#E6FAF2"; font.pixelSize: 13; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
                             }
                         }
                     }

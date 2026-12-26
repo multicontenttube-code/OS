@@ -135,7 +135,7 @@ Item {
                             elide: Text.ElideRight
                             text: (vortex.axisState && vortex.axisState.status) ? vortex.axisState.status : "WAKE WORD · SAY AXIS"
                             color: (vortex.axisState && vortex.axisState.mode === "listening") ? "#6EE7B7" : "#8FA8FF"
-                            font.family: "monospace"; font.pixelSize: 9.5; font.weight: Font.Bold
+                            font.family: "monospace"; font.pixelSize: 10; font.weight: Font.Bold
                         }
                     }
                     Item { Layout.fillWidth: true }
@@ -151,9 +151,9 @@ Item {
                     color: "#0DFFFFFF"; border.width: 1; border.color: "#14FFFFFF"
                     RowLayout {
                         id: youRow; anchors.fill: parent; anchors.margins: 7; spacing: 8
-                        Text { text: "YOU"; color: "#8E98B4"; font.family: "monospace"; font.pixelSize: 9.5; font.weight: Font.Bold }
+                        Text { text: "YOU"; color: "#8E98B4"; font.family: "monospace"; font.pixelSize: 10; font.weight: Font.Bold }
                         Text {
-                            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#F5F6FA"; font.pixelSize: 11.5
+                            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#F5F6FA"; font.pixelSize: 12
                             text: (vortex.axisState && vortex.axisState.heard) ? vortex.axisState.heard : "Waiting for wake word (\"Axis\" / \"Hey Axis\")..."
                         }
                     }
@@ -164,9 +164,9 @@ Item {
                     color: "#1B5E8BFF"; border.width: 1; border.color: "#445E8BFF"
                     RowLayout {
                         id: aiRow; anchors.fill: parent; anchors.margins: 7; spacing: 8
-                        Text { text: "AXIS"; color: "#8FA8FF"; font.family: "monospace"; font.pixelSize: 9.5; font.weight: Font.Bold }
+                        Text { text: "AXIS"; color: "#8FA8FF"; font.family: "monospace"; font.pixelSize: 10; font.weight: Font.Bold }
                         Text {
-                            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#F5F6FA"; font.pixelSize: 11.5
+                            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#F5F6FA"; font.pixelSize: 12
                             text: (vortex.axisState && vortex.axisState.reply) ? vortex.axisState.reply : "Standing by. Brain slot ready for your model."
                         }
                     }
@@ -224,7 +224,7 @@ Item {
                     text: "AXIS"
                     color: "#C6D4FF"
                     font.family: "monospace"
-                    font.pixelSize: 8.5
+                    font.pixelSize: 9
                     font.weight: Font.Bold
                     font.letterSpacing: 1.4
                 }

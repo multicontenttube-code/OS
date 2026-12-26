@@ -56,7 +56,7 @@ Item {
             spacing: 12
 
             Text { text: "Add Game"; color: "#F2F4F8"; font.pixelSize: 20; font.weight: Font.Bold }
-            Text { text: "Automatically creates an isolated prefix (Windows) or sideloads APK (Android) and fetches cover art."; color: "#9BA1B4"; font.pixelSize: 11.5; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Text { text: "Automatically creates an isolated prefix (Windows) or sideloads APK (Android) and fetches cover art."; color: "#9BA1B4"; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
 
             SegmentedControl {
                 accentColor: modalRoot.accentColor
@@ -73,7 +73,7 @@ Item {
                 id: nameInput
                 Layout.fillWidth: true; height: 40
                 placeholderText: "Game title (used for automatic cover art lookup)"
-                placeholderTextColor: "#8E94A8"; color: "#F2F4F8"; font.pixelSize: 13.5
+                placeholderTextColor: "#8E94A8"; color: "#F2F4F8"; font.pixelSize: 14
                 leftPadding: 14; rightPadding: 14
                 background: Rectangle {
                     radius: 10; color: "#12FFFFFF"

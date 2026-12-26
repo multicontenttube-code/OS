@@ -186,7 +186,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 text: "WINDOWS  ·  LINUX  ·  ANDROID"
                 color: "#5E8BFF"
-                font.pixelSize: 10.5
+                font.pixelSize: 11
                 font.weight: Font.DemiBold
                 font.letterSpacing: 2.6
             }
@@ -198,7 +198,7 @@ Rectangle {
             text: splash.statusText
             color: "#9AA2B8"
             font.family: "monospace"
-            font.pixelSize: 11.5
+            font.pixelSize: 12
         }
     }
 

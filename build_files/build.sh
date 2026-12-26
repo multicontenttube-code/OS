@@ -114,11 +114,20 @@ if ! python3 -c "import PySide6" 2>/dev/null; then
 fi
 
 # Install real-time CPU zero-shot voice cloning engine (Kyutai Pocket TTS, ~200ms TTFA on CPU)
-# into immutable /usr/lib/vortexos/axis-voice-venv (never /opt on bootc/ostree!)
+# into immutable /usr/lib/vortexos/axis-voice-venv (never /opt on bootc/ostree!).
+# Fedora 45 ships Python 3.15 where PyTorch CPU wheels lag behind, so prefer python3.12/3.13 when available.
 if [ ! -x /usr/lib/vortexos/axis-voice-venv/bin/python3 ]; then
     echo "==> Installing Kyutai Pocket TTS real-time CPU voice cloning runtime..."
+    if ! command -v python3.12 >/dev/null 2>&1 && ! command -v python3.13 >/dev/null 2>&1; then
+        dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable --skip-broken \
+            ${DNF_EXCLUDES[@]+"${DNF_EXCLUDES[@]}"} python3.12 || \
+        dnf5 install -y --setopt=install_weak_deps=False --skip-unavailable --skip-broken \
+            ${DNF_EXCLUDES[@]+"${DNF_EXCLUDES[@]}"} python3.13 || true
+    fi
+    VOICE_PY="$(command -v python3.12 || command -v python3.13 || command -v python3)"
+    echo "  -> Using ${VOICE_PY} for axis-voice-venv"
     mkdir -p /usr/lib/vortexos
-    python3 -m venv /usr/lib/vortexos/axis-voice-venv || true
+    "${VOICE_PY}" -m venv /usr/lib/vortexos/axis-voice-venv || true
     if [ -x /usr/lib/vortexos/axis-voice-venv/bin/pip ]; then
         /usr/lib/vortexos/axis-voice-venv/bin/pip install --no-cache-dir --upgrade pip || true
         /usr/lib/vortexos/axis-voice-venv/bin/pip install --no-cache-dir \
@@ -197,10 +206,15 @@ if [ -f /usr/libexec/ublue-motd ]; then
     chmod 0755 /usr/libexec/ublue-motd
 fi
 
-# 6. Enable VortexOS systemd services & resolve power daemon / upstream repo conflicts
+# 6. Enable VortexOS systemd services & mask slow/conflicting upstream Bazzite/Fedora boot hogs
 # tuned-ppd provides the D-Bus PowerProfiles API, so mask standalone power-profiles-daemon
 systemctl mask power-profiles-daemon.service || true
 systemctl mask flatpak-add-fedora-repos.service || true
+systemctl mask bazzite-hardware-setup.service || true
+systemctl mask bazzite-iwd-migration.service || true
+systemctl mask input-remapper.service || true
+systemctl mask fedora-atomic-desktop-mandb-update.service || true
+systemctl mask NetworkManager-wait-online.service || true
 systemctl enable tuned.service || true
 systemctl enable tuned-ppd.service || true
 systemctl enable thermald.service || true
@@ -224,8 +238,10 @@ if [ -d /usr/share/plymouth/themes ] && [ -d /usr/share/vortexos/plymouth/vortex
     fi
     KVER="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1 || true)"
     if [ -n "${KVER}" ] && command -v dracut >/dev/null 2>&1; then
-        echo "==> Rebuilding bootc initramfs for kernel ${KVER} with VortexOS Plymouth theme..."
-        DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "${KVER}" --reproducible -v --add ostree -f "/usr/lib/modules/${KVER}/initramfs.img" || true
+        echo "==> Rebuilding bootc initramfs for kernel ${KVER} with VortexOS 3D Plymouth animation..."
+        DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "${KVER}" --reproducible -v --add ostree \
+            --include /usr/share/plymouth/themes/vortexos /usr/share/plymouth/themes/vortexos \
+            -f "/usr/lib/modules/${KVER}/initramfs.img" || true
     fi
 fi
 

@@ -58,7 +58,7 @@ Item {
                 anchors.centerIn: parent
                 text: wrapper.gameData && wrapper.gameData.platform_label ? wrapper.gameData.platform_label.toUpperCase() : "GAME"
                 color: "#F5F6FA"
-                font.pixelSize: 9.5
+                font.pixelSize: 10
                 font.weight: Font.Bold
                 font.letterSpacing: 0.6
             }

@@ -108,7 +108,7 @@ Rectangle {
                     color: "#C413151B"
                     border.width: 1
                     border.color: "#26FFFFFF"
-                    Text { id: chipTxt; anchors.centerIn: parent; text: modelData; color: "#E8ECF4"; font.pixelSize: 11.5; font.weight: Font.Medium }
+                    Text { id: chipTxt; anchors.centerIn: parent; text: modelData; color: "#E8ECF4"; font.pixelSize: 12; font.weight: Font.Medium }
                 }
             }
         }
@@ -168,7 +168,7 @@ Rectangle {
                     text: (vortex.fpsLimit > 0 ? vortex.fpsLimit + " FPS" : "UNCAPPED") + " · 16.6ms"
                     color: "#F5F6FA"
                     font.family: "monospace"
-                    font.pixelSize: 10.5
+                    font.pixelSize: 11
                     font.weight: Font.Bold
                     Layout.fillWidth: true
                 }

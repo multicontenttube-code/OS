@@ -75,7 +75,7 @@ Item {
                         color: closeMouse.containsMouse ? "#24FFFFFF" : "#12FFFFFF"
                         border.width: 1
                         border.color: "#22FFFFFF"
-                        Text { id: closeLbl; anchors.centerIn: parent; text: "Close"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Medium }
+                        Text { id: closeLbl; anchors.centerIn: parent; text: "Close"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Medium }
                         MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: drawer.requestClose() }
                     }
                 }
@@ -84,7 +84,7 @@ Item {
                 Text {
                     text: "MODE AND SESSION"
                     color: "#7E88A2"
-                    font.pixelSize: 10.5
+                    font.pixelSize: 11
                     font.weight: Font.Bold
                     font.letterSpacing: 1.2
                     Layout.topMargin: 22
@@ -120,7 +120,7 @@ Item {
                         anchors.rightMargin: 12
                         text: vortex.sessionSummary
                         color: "#A7B0C6"
-                        font.pixelSize: 11.5
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                     }
                 }
@@ -151,7 +151,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    Text { text: "Resolution Upscaler (Open Vulkan · Intel/AMD/NVIDIA)"; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Medium }
+                    Text { text: "Resolution Upscaler (Open Vulkan · Intel/AMD/NVIDIA)"; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Medium }
                     SegmentedControl {
                         Layout.fillWidth: true
                         accentColor: drawer.accentColor
@@ -264,7 +264,7 @@ Item {
                 Text {
                     text: "AUDIO & BLUETOOTH (IN-GAME)"
                     color: "#7E88A2"
-                    font.pixelSize: 10.5
+                    font.pixelSize: 11
                     font.weight: Font.Bold
                     font.letterSpacing: 1.2
                     Layout.topMargin: 20
@@ -286,8 +286,8 @@ Item {
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
                                 Image { width: 13; height: 13; source: vortex.uiIconUri("volume-2") }
-                                Text { text: modelData.name; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: modelData.is_default ? Font.Bold : Font.Normal; elide: Text.ElideRight; Layout.fillWidth: true }
-                                Text { visible: modelData.is_default; text: "ACTIVE"; color: "#8FA8FF"; font.pixelSize: 9.5; font.weight: Font.Bold }
+                                Text { text: modelData.name; color: "#F5F6FA"; font.pixelSize: 12; font.weight: modelData.is_default ? Font.Bold : Font.Normal; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { visible: modelData.is_default; text: "ACTIVE"; color: "#8FA8FF"; font.pixelSize: 10; font.weight: Font.Bold }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.selectAudioSink(modelData.id) }
                         }
@@ -305,7 +305,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                                     text: modelData.name.split(" ")[0] + (modelData.connected ? " ✓" : "")
-                                    color: modelData.connected ? "#6EE7B7" : "#A7B0C6"; font.pixelSize: 10.5; font.weight: Font.DemiBold
+                                    color: modelData.connected ? "#6EE7B7" : "#A7B0C6"; font.pixelSize: 11; font.weight: Font.DemiBold
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.toggleBluetoothDevice(modelData.mac) }
                             }
@@ -318,7 +318,7 @@ Item {
                     visible: vortex.intelSwitchable
                     text: "HARDWARE (INTEL IRIS Xe)"
                     color: "#7E88A2"
-                    font.pixelSize: 10.5
+                    font.pixelSize: 11
                     font.weight: Font.Bold
                     font.letterSpacing: 1.2
                     Layout.topMargin: 22
@@ -331,7 +331,7 @@ Item {
                     height: 48
                     RowLayout {
                         anchors.fill: parent
-                        Text { text: "Kernel driver"; color: "#F5F6FA"; font.pixelSize: 13.5; Layout.fillWidth: true }
+                        Text { text: "Kernel driver"; color: "#F5F6FA"; font.pixelSize: 14; Layout.fillWidth: true }
                         SegmentedControl {
                             accentColor: drawer.accentColor
                             currentValue: vortex.intelDriver
@@ -359,7 +359,7 @@ Item {
                 Text {
                     text: "ANDROID (WAYDROID)"
                     color: "#7E88A2"
-                    font.pixelSize: 10.5
+                    font.pixelSize: 11
                     font.weight: Font.Bold
                     font.letterSpacing: 1.2
                     Layout.topMargin: 22
@@ -374,7 +374,7 @@ Item {
                         Text {
                             text: vortex.waydroidRunning ? "Container running" : "Container frozen"
                             color: "#F5F6FA"
-                            font.pixelSize: 13.5
+                            font.pixelSize: 14
                             Layout.fillWidth: true
                         }
                         Rectangle {
@@ -389,7 +389,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: vortex.waydroidRunning ? "Freeze" : "Start"
                                 color: "#F5F6FA"
-                                font.pixelSize: 12.5
+                                font.pixelSize: 13
                                 font.weight: Font.Medium
                             }
                             MouseArea { id: wdMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vortex.toggleWaydroid() }
@@ -431,7 +431,7 @@ Item {
                         anchors.centerIn: parent
                         text: "Switch OS (Dual / Multi-Boot)"
                         color: "#F5F6FA"
-                        font.pixelSize: 12.5
+                        font.pixelSize: 13
                         font.weight: Font.Bold
                     }
 

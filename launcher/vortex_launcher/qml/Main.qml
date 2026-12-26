@@ -85,7 +85,8 @@ ApplicationWindow {
     Shortcut {
         sequence: "Escape"
         onActivated: {
-            if (root.switchOsOpen) { root.switchOsOpen = false; root.armedOsIndex = -1 }
+            if (desktopWorkspace.radialOpen) { desktopWorkspace.radialOpen = false }
+            else if (root.switchOsOpen) { root.switchOsOpen = false; root.armedOsIndex = -1 }
             else if (root.addModalOpen) root.addModalOpen = false
             else if (root.quickMenuOpen) root.quickMenuOpen = false
         }
@@ -172,7 +173,7 @@ ApplicationWindow {
                         background: Rectangle {
                             radius: 12
                             color: "#BD13151B"
-                            border.width: searchField.activeFocus ? 1.5 : 1
+                            border.width: searchField.activeFocus ? 2 : 1
                             border.color: searchField.activeFocus ? "#5E8BFF" : "#20FFFFFF"
                         }
                     }
@@ -229,6 +230,7 @@ ApplicationWindow {
 
         // ==================== 2. NORMAL DESKTOP ENVIRONMENT (AETHER TACTILE) ====================
         DesktopWorkspace {
+            id: desktopWorkspace
             visible: vortex.activeMode === "normal"
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -238,6 +240,7 @@ ApplicationWindow {
             onOpenHud: root.quickMenuOpen = true
             onRequestLock: vortex.lockSession()
             onRequestSwitchOs: { root.armedOsIndex = -1; root.switchOsOpen = true }
+            onRequestMinimize: root.showMinimized()
         }
 
         // ==================== 3. ENERGY SAVE COCKPIT (ECO HORIZON) ====================
@@ -263,7 +266,7 @@ ApplicationWindow {
                 anchors.rightMargin: 24
                 spacing: 10
                 Rectangle { width: 6; height: 6; radius: 3; color: root.accent }
-                Text { Layout.fillWidth: true; text: vortex.toastMessage; color: "#9AA2B8"; font.pixelSize: 11.5; elide: Text.ElideRight }
+                Text { Layout.fillWidth: true; text: vortex.toastMessage; color: "#9AA2B8"; font.pixelSize: 12; elide: Text.ElideRight }
                 Text { text: vortex.waydroidGpuBadge + "  ·  F1 Quick HUD"; color: "#8E98B4"; font.pixelSize: 11 }
             }
         }
@@ -343,11 +346,11 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 2
                         Text { text: "Switch OS"; color: "#F5F6FA"; font.pixelSize: 18; font.weight: Font.Bold }
-                        Text { text: "One-time UEFI BootNext reboot — VortexOS stays default"; color: "#9AA2B8"; font.pixelSize: 11.5 }
+                        Text { text: "One-time UEFI BootNext reboot — VortexOS stays default"; color: "#9AA2B8"; font.pixelSize: 12 }
                     }
                     Rectangle {
                         height: 30; implicitWidth: 64; radius: 15; color: "#18FFFFFF"
-                        Text { anchors.centerIn: parent; text: "Close"; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: Font.Medium }
+                        Text { anchors.centerIn: parent; text: "Close"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.Medium }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.switchOsOpen = false; root.armedOsIndex = -1 } }
                     }
                 }
@@ -373,7 +376,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 2
-                                Text { text: modelData.label; color: "#F5F6FA"; font.pixelSize: 13.5; font.weight: Font.Bold }
+                                Text { text: modelData.label; color: "#F5F6FA"; font.pixelSize: 14; font.weight: Font.Bold }
                                 Text {
                                     text: isArmed ? "Click again within 3s to confirm reboot" : modelData.detail
                                     color: isArmed ? "#FCA5A5" : "#8E98B4"

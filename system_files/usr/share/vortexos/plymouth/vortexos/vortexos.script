@@ -1,28 +1,80 @@
-// VortexOS 2.0 ("Aether Tactile") Plymouth Boot Splash Script
-// Deep Obsidian (#030407 -> #080B14) + Warm Alabaster (#F5F6FA) + Liquid Cobalt (#5E8BFF)
-Window.SetBackgroundTopColor(0.012, 0.016, 0.027);
-Window.SetBackgroundBottomColor(0.031, 0.043, 0.078);
+// VortexOS 2.0 ("Aether Tactile") Blender 3D "Aether Singularity" Plymouth Boot Splash
+// Plays 68 pre-rendered Blender 3D frames (12 fps) from initramfs and smoothly breathes
+// on the glowing VORTEX OS | AETHER 2.0 hero finale while handing off to Wayland.
 
-title_image = Image.Text("V O R T E X   O S", 0.961, 0.965, 0.980, 1.0, "Inter Bold 28");
-sub_image = Image.Text("WINDOWS  |  LINUX  |  ANDROID", 0.369, 0.545, 1.0, 0.95, "Inter SemiBold 11");
-ver_image = Image.Text("AETHER TACTILE  |  BOOTC", 0.604, 0.635, 0.722, 0.75, "Inter 9");
+Window.SetBackgroundTopColor(0.0, 0.0, 0.008);
+Window.SetBackgroundBottomColor(0.0, 0.004, 0.016);
 
-title_sprite = Sprite(title_image);
-title_sprite.SetX(Window.GetWidth() / 2 - title_image.GetWidth() / 2);
-title_sprite.SetY(Window.GetHeight() / 2 - 44);
+FRAME_COUNT = 68;
+frames = [];
+scale_needed = (Window.GetWidth() < 800 || Window.GetHeight() < 450);
 
+for (i = 0; i < FRAME_COUNT; i++) {
+    n = i + 1;
+    if (n < 10) {
+        fname = "frame-00" + n + ".png";
+    } else if (n < 100) {
+        fname = "frame-0" + n + ".png";
+    } else {
+        fname = "frame-" + n + ".png";
+    }
+    img = Image(fname);
+    if (scale_needed) {
+        img = img.Scale(Window.GetWidth(), Math.Int(Window.GetWidth() * 9 / 16));
+    }
+    frames[i] = img;
+}
+
+hero_sprite = Sprite(frames[0]);
+hero_sprite.SetX(Math.Int(Window.GetWidth() / 2 - frames[0].GetWidth() / 2));
+hero_sprite.SetY(Math.Int(Window.GetHeight() / 2 - frames[0].GetHeight() / 2));
+hero_sprite.SetZ(10);
+
+sub_image = Image.Text("WINDOWS  |  LINUX  |  ANDROID", 0.369, 0.545, 1.0, 0.85, "Inter SemiBold 10");
 sub_sprite = Sprite(sub_image);
-sub_sprite.SetX(Window.GetWidth() / 2 - sub_image.GetWidth() / 2);
-sub_sprite.SetY(Window.GetHeight() / 2 + 8);
+sub_sprite.SetX(Math.Int(Window.GetWidth() / 2 - sub_image.GetWidth() / 2));
+sub_sprite.SetY(Math.Int(Window.GetHeight() / 2 + frames[0].GetHeight() / 2 + 18));
+sub_sprite.SetOpacity(0.0);
+sub_sprite.SetZ(20);
 
-ver_sprite = Sprite(ver_image);
-ver_sprite.SetX(Window.GetWidth() / 2 - ver_image.GetWidth() / 2);
-ver_sprite.SetY(Window.GetHeight() / 2 + 38);
+msg_sprite = Sprite();
+msg_sprite.SetZ(30);
 
-progress = 0;
+tick = 0;
+pulse = 0.0;
+last_idx = -1;
+
 fun refresh_callback() {
-    progress += 0.045;
-    alpha = 0.62 + 0.38 * Math.Sin(progress);
-    sub_sprite.SetOpacity(alpha);
+    tick++;
+    idx = Math.Int(tick * 12 / 50);
+    if (idx < FRAME_COUNT) {
+        if (idx != last_idx) {
+            hero_sprite.SetImage(frames[idx]);
+            last_idx = idx;
+        }
+        if (idx > 50) {
+            sub_sprite.SetOpacity((idx - 50) / 18.0);
+        }
+    } else {
+        if (last_idx != FRAME_COUNT - 1) {
+            hero_sprite.SetImage(frames[FRAME_COUNT - 1]);
+            last_idx = FRAME_COUNT - 1;
+        }
+        pulse += 0.05;
+        hero_sprite.SetOpacity(0.86 + 0.14 * Math.Sin(pulse));
+        sub_sprite.SetOpacity(0.68 + 0.32 * Math.Sin(pulse));
+    }
 }
 Plymouth.SetRefreshFunction(refresh_callback);
+
+fun message_callback(text) {
+    if (text && text != "") {
+        m_img = Image.Text(text, 0.72, 0.78, 0.90, 0.9, "Inter 10");
+        msg_sprite.SetImage(m_img);
+        msg_sprite.SetX(Math.Int(Window.GetWidth() / 2 - m_img.GetWidth() / 2));
+        msg_sprite.SetY(Window.GetHeight() - 48);
+    } else {
+        msg_sprite.SetOpacity(0.0);
+    }
+}
+Plymouth.SetMessageFunction(message_callback);

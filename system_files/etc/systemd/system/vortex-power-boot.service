@@ -6,6 +6,7 @@ Before=display-manager.service
 
 [Service]
 Type=oneshot
+TimeoutStartSec=15s
 ExecStart=/usr/bin/vortex-mode auto
 RemainAfterExit=yes
 

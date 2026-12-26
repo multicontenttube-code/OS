@@ -63,14 +63,14 @@ Item {
             height: 34; implicitWidth: oobeLbl.implicitWidth + 24; radius: 17
             color: oobeMouse.containsMouse ? "#28FFFFFF" : "#B812141C"
             border.width: 1; border.color: "#22FFFFFF"
-            Text { id: oobeLbl; anchors.centerIn: parent; text: "Welcome"; color: "#E8ECF4"; font.pixelSize: 11.5; font.weight: Font.DemiBold }
+            Text { id: oobeLbl; anchors.centerIn: parent; text: "Welcome"; color: "#E8ECF4"; font.pixelSize: 12; font.weight: Font.DemiBold }
             MouseArea { id: oobeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vortex.openOobe() }
         }
 
         Rectangle {
             height: 34; implicitWidth: pwrLbl.implicitWidth + 24; radius: 17
             color: "#B812141C"; border.width: 1; border.color: "#22FFFFFF"
-            Text { id: pwrLbl; anchors.centerIn: parent; text: vortex.powerLabel; color: "#E8ECF4"; font.pixelSize: 11.5; font.weight: Font.Medium }
+            Text { id: pwrLbl; anchors.centerIn: parent; text: vortex.powerLabel; color: "#E8ECF4"; font.pixelSize: 12; font.weight: Font.Medium }
         }
 
         Rectangle {
@@ -78,7 +78,7 @@ Item {
             height: 34; implicitWidth: swOsLbl.implicitWidth + 24; radius: 17
             color: swOsMouse.containsMouse ? "#385E8BFF" : "#B812141C"
             border.width: 1; border.color: swOsMouse.containsMouse ? "#665E8BFF" : "#28FFFFFF"
-            Text { id: swOsLbl; anchors.centerIn: parent; text: "Switch OS"; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: Font.DemiBold }
+            Text { id: swOsLbl; anchors.centerIn: parent; text: "Switch OS"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
             MouseArea { id: swOsMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lockRoot.requestSwitchOs() }
         }
 
@@ -86,7 +86,7 @@ Item {
             height: 34; implicitWidth: pwrOffLbl.implicitWidth + 24; radius: 17
             color: pwrOffMouse.containsMouse ? "#38F87171" : "#B812141C"
             border.width: 1; border.color: pwrOffMouse.containsMouse ? "#77F87171" : "#28FFFFFF"
-            Text { id: pwrOffLbl; anchors.centerIn: parent; text: "Shut Down"; color: "#FCA5A5"; font.pixelSize: 11.5; font.weight: Font.DemiBold }
+            Text { id: pwrOffLbl; anchors.centerIn: parent; text: "Shut Down"; color: "#FCA5A5"; font.pixelSize: 12; font.weight: Font.DemiBold }
             MouseArea { id: pwrOffMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vortex.powerOff() }
         }
     }
@@ -113,7 +113,7 @@ Item {
                 Text {
                     text: "VORTEX OS  ·  2.0"
                     color: "#F5F6FA"
-                    font.pixelSize: 11.5
+                    font.pixelSize: 12
                     font.weight: Font.Bold
                     font.letterSpacing: 2.2
                 }
@@ -143,7 +143,7 @@ Item {
                 Text {
                     text: lockRoot.dateText.toUpperCase()
                     color: "#8FA8FF"
-                    font.pixelSize: 12.5
+                    font.pixelSize: 13
                     font.weight: Font.Bold
                     font.letterSpacing: 2.4
                 }
@@ -168,7 +168,7 @@ Item {
                 ColumnLayout {
                     spacing: 1
                     Text { text: vortex.userFullName.length > 0 ? vortex.userFullName : vortex.userName; color: "#F5F6FA"; font.pixelSize: 15; font.weight: Font.Bold }
-                    Text { text: "@" + vortex.userName + " · Fedora Atomic bootc · Wayland"; color: "#9AA2B8"; font.pixelSize: 11.5 }
+                    Text { text: "@" + vortex.userName + " · Fedora Atomic bootc · Wayland"; color: "#9AA2B8"; font.pixelSize: 12 }
                 }
             }
 
@@ -221,7 +221,7 @@ Item {
                 Text {
                     id: alertTxt; anchors.fill: parent; anchors.margins: 7
                     text: (vortex.axisState && vortex.axisState.lock_alert) ? vortex.axisState.lock_alert : ""
-                    color: "#FCA5A5"; font.pixelSize: 11.5; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+                    color: "#FCA5A5"; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
                 }
             }
 
@@ -242,7 +242,7 @@ Item {
                         height: 58
                         radius: 14
                         color: activeCard ? "#E61B2030" : "#AA11131A"
-                        border.width: activeCard ? 1.5 : 1
+                        border.width: activeCard ? 2 : 1
                         border.color: activeCard ? modelData.tint : "#1EFFFFFF"
 
                         ColumnLayout {
@@ -254,7 +254,7 @@ Item {
                                 Rectangle { width: 6; height: 6; radius: 3; color: modelData.tint }
                                 Text { text: modelData.label; color: activeCard ? "#F5F6FA" : "#C4CBE0"; font.pixelSize: 12; font.weight: Font.Bold }
                             }
-                            Text { text: modelData.sub; color: "#848DA4"; font.pixelSize: 10.5 }
+                            Text { text: modelData.sub; color: "#848DA4"; font.pixelSize: 11 }
                         }
 
                         MouseArea {

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=VortexOS First-Boot Welcome & Launcher
-Comment=Opens VortexOS OOBE and Unified Launcher automatically on first login
-Exec=/bin/sh -c '[ -f "$HOME/.config/vortexos/.run-oobe" ] && exec /usr/bin/vortex-launcher'
+Name=VortexOS Aether Tactile Desktop Shell
+Comment=Launches the fullscreen VortexOS 2.0 Aether Tactile Shell (OOBE on first boot, Magnetic Spine Dock & Radial Desktop)
+Exec=/usr/bin/vortex-launcher --desktop-shell
 Icon=vortexos
 Terminal=false
 X-KDE-autostart-phase=2

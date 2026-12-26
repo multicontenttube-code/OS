@@ -132,7 +132,7 @@ Rectangle {
                 text: initRoot.welcomePhase ? "VORTEXOS 2.0  ·  READY" : "FIRST-BOOT INITIALIZATION"
                 color: initRoot.welcomePhase ? "#6EE7B7" : "#93B4FF"
                 font.family: "monospace"
-                font.pixelSize: 10.5
+                font.pixelSize: 11
                 font.weight: Font.Bold
                 font.letterSpacing: 1.6
             }
@@ -160,7 +160,7 @@ Rectangle {
                 ? "Your Aether Tactile desktop, GPU profile, and 3 gaming runtimes are ready."
                 : initRoot.statusLine
             color: "#B8C6E4"
-            font.pixelSize: 13.5
+            font.pixelSize: 14
         }
 
         // Progress Bar (hidden once Welcome phase begins)

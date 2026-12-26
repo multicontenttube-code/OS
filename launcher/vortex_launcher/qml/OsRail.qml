@@ -66,7 +66,7 @@ Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         text: modelData.code
                         color: isOn ? "#F5F6FA" : (btnMouse.containsMouse ? "#D4DAE8" : "#848DA4")
-                        font.pixelSize: 8.5
+                        font.pixelSize: 9
                         font.weight: Font.Bold
                         font.letterSpacing: 0.6
                     }

@@ -17,16 +17,45 @@ Item {
     signal openHud()
     signal requestLock()
     signal requestSwitchOs()
+    signal requestMinimize()
 
     property string activeAppName: "System Settings"
     property string openAppId: "settings"
     property string activeAppIcon: "settings"
-    property bool windowVisible: true
+    property bool windowVisible: false
     property string windowSnap: "float" // float | max | left | right
     property bool islandExpanded: false
     property bool spotlightOpen: false
     property string spotlightQuery: ""
+    property bool radialOpen: false
+    property real radialX: 400
+    property real radialY: 300
+    property string radialHubTitle: "VortexOS"
+    property string radialHubSub: "Pick Action"
+    property string terminalHistory: "VORTEX OS 2.0 Aether Tactile — Real Linux Shell (bash)\nType any Linux command: ls, ls -a, pwd, mkdir, cp, mv, fastfetch, vortex-mode status, vortex-gpu-probe\n"
     property string clockText: Qt.formatTime(new Date(), vortex.clock24h ? "HH:mm" : "h:mm AP")
+
+    function openRadialAt(cx, cy) {
+        desk.islandExpanded = false
+        desk.spotlightOpen = false
+        desk.radialX = Math.max(135, Math.min(Math.max(135, stage.width - 135), cx))
+        desk.radialY = Math.max(135, Math.min(Math.max(135, stage.height - 135), cy))
+        desk.radialHubTitle = "VortexOS"
+        desk.radialHubSub = "Pick Action"
+        desk.radialOpen = true
+    }
+
+    function submitTerminalCommand(rawCmd) {
+        var cmd = String(rawCmd || "").trim()
+        if (!cmd) return
+        var promptLine = (vortex.userName || "gamer") + "@vortexos:" + vortex.shellCwd + "$ " + cmd
+        var out = vortex.runShellCommand(cmd)
+        if (out === "__CLEAR__") {
+            desk.terminalHistory = ""
+            return
+        }
+        desk.terminalHistory = (desk.terminalHistory ? desk.terminalHistory + "\n" : "") + promptLine + (out ? "\n" + out : "")
+    }
 
     FileDialog {
         id: dropinDialog
@@ -46,6 +75,7 @@ Item {
         desk.windowVisible = true
         desk.islandExpanded = false
         desk.spotlightOpen = false
+        desk.radialOpen = false
     }
 
     function filteredSpotlightItems() {
@@ -143,12 +173,18 @@ Item {
         }
     }
 
-    // Backdrop click closes popovers
+    // Backdrop click closes popovers; right-click opens Circular Radial Action Wheel
     MouseArea {
         anchors.fill: parent
-        onClicked: {
-            desk.islandExpanded = false
-            desk.spotlightOpen = false
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: function(mouse) {
+            if (mouse.button === Qt.RightButton) {
+                desk.openRadialAt(mouse.x, mouse.y - 60)
+            } else {
+                desk.islandExpanded = false
+                desk.spotlightOpen = false
+                desk.radialOpen = false
+            }
         }
     }
 
@@ -203,7 +239,7 @@ Item {
                     required property var modelData
                     text: modelData.lbl
                     color: lHov.containsMouse ? "#FFFFFF" : "#A7B0C6"
-                    font.pixelSize: 11.5
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                     MouseArea {
                         id: lHov
@@ -248,7 +284,7 @@ Item {
             spacing: 10
 
             Rectangle { width: 7; height: 7; radius: 3.5; color: "#2DD4A0" }
-            Text { text: desk.clockText; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold }
+            Text { text: desk.clockText; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold }
             Rectangle { width: 1; height: 12; color: "#24FFFFFF" }
             Text { text: vortex.gpuTemp + " · " + vortex.packagePower; color: "#A7B0C6"; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
             Text { text: "▾"; color: "#8FA8FF"; font.pixelSize: 11 }
@@ -272,7 +308,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 8
                 Rectangle { width: 8; height: 8; radius: 4; color: "#5E8BFF" }
-                Text { text: vortex.gpuSummary; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.Bold; Layout.fillWidth: true; elide: Text.ElideRight }
+                Text { text: vortex.gpuSummary; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold; Layout.fillWidth: true; elide: Text.ElideRight }
                 Text { text: desk.clockText; color: "#9AA2B8"; font.pixelSize: 12; font.weight: Font.DemiBold }
                 Rectangle {
                     width: 24; height: 24; radius: 12; color: "#1AFFFFFF"
@@ -304,7 +340,7 @@ Item {
                             anchors.centerIn: parent
                             spacing: 2
                             Text { Layout.alignment: Qt.AlignHCenter; text: modelData.k; color: "#7E88A2"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 0.8 }
-                            Text { Layout.alignment: Qt.AlignHCenter; text: modelData.v; color: "#F5F6FA"; font.pixelSize: 11.5; font.weight: Font.Bold }
+                            Text { Layout.alignment: Qt.AlignHCenter; text: modelData.v; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.Bold }
                         }
                     }
                 }
@@ -324,7 +360,7 @@ Item {
                         Text {
                             anchors.centerIn: parent; width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                             text: modelData.name.split(" (")[0]
-                            color: modelData.is_default ? "#F5F6FA" : "#9AA2B8"; font.pixelSize: 10.5; font.weight: modelData.is_default ? Font.Bold : Font.Normal
+                            color: modelData.is_default ? "#F5F6FA" : "#9AA2B8"; font.pixelSize: 11; font.weight: modelData.is_default ? Font.Bold : Font.Normal
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.selectAudioSink(modelData.id) }
                     }
@@ -371,7 +407,7 @@ Item {
                 }
                 Rectangle {
                     width: 44; height: 38; radius: 12; color: "#16FFFFFF"; border.width: 1; border.color: "#22FFFFFF"
-                    Text { anchors.centerIn: parent; text: "HUD"; color: "#D4DAE8"; font.pixelSize: 10.5; font.weight: Font.Bold }
+                    Text { anchors.centerIn: parent; text: "HUD"; color: "#D4DAE8"; font.pixelSize: 11; font.weight: Font.Bold }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { desk.islandExpanded = false; desk.openHud() } }
                 }
             }
@@ -418,13 +454,19 @@ Item {
             Rectangle {
                 height: 22; implicitWidth: searchBadge.implicitWidth + 14; radius: 11
                 color: "#16FFFFFF"
-                Text { id: searchBadge; anchors.centerIn: parent; text: "Ctrl+K"; color: "#B8C0D6"; font.pixelSize: 10.5; font.weight: Font.DemiBold }
+                Text { id: searchBadge; anchors.centerIn: parent; text: "Ctrl+K"; color: "#B8C0D6"; font.pixelSize: 11; font.weight: Font.DemiBold }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { desk.spotlightOpen = !desk.spotlightOpen; if (desk.spotlightOpen) spotInput.forceActiveFocus() } }
             }
 
             Image { width: 13; height: 13; source: vortex.uiIconUri("wifi"); opacity: 0.9 }
             Image { width: 13; height: 13; source: vortex.uiIconUri("volume-2"); opacity: 0.9 }
-            Text { text: vortex.powerLabel; color: "#E8ECF4"; font.pixelSize: 11.5; font.weight: Font.Medium }
+            Text { text: vortex.powerLabel; color: "#E8ECF4"; font.pixelSize: 12; font.weight: Font.Medium }
+
+            Rectangle {
+                width: 24; height: 24; radius: 12; color: minHov.containsMouse ? "#28FFFFFF" : "#12FFFFFF"
+                Text { anchors.centerIn: parent; text: "—"; color: "#E8ECF4"; font.pixelSize: 11; font.weight: Font.Bold }
+                MouseArea { id: minHov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: desk.requestMinimize() }
+            }
 
             Rectangle {
                 width: 24; height: 24; radius: 12; color: lockHov.containsMouse ? "#28FFFFFF" : "#12FFFFFF"
@@ -448,9 +490,16 @@ Item {
         MouseArea {
             anchors.fill: parent
             z: 1
-            onClicked: {
-                stage.selectedDesktopPath = ""
-                desk.islandExpanded = false
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    desk.openRadialAt(mouse.x, mouse.y)
+                } else {
+                    stage.selectedDesktopPath = ""
+                    desk.islandExpanded = false
+                    desk.spotlightOpen = false
+                    desk.radialOpen = false
+                }
             }
         }
 
@@ -600,10 +649,10 @@ Item {
                             Text {
                                 id: pathLbl
                                 anchors.centerIn: parent
-                                text: desk.openAppId === "settings" ? "vortex://system" : (desk.openAppId === "files" ? "/home/gamer/Games" : (desk.openAppId === "terminal" ? "bash · 7.1.8-ogc" : "waydroid://android14"))
+                                text: desk.openAppId === "settings" ? "vortex://system" : (desk.openAppId === "files" ? "~/Games & ~/Desktop" : (desk.openAppId === "terminal" ? "bash · " + vortex.shellCwd : (desk.openAppId === "browser" ? "firefox://web" : (desk.openAppId === "monitor" ? "vortex://telemetry" : "waydroid://android14"))))
                                 color: "#9AA2B8"
                                 font.family: "monospace"
-                                font.pixelSize: 10.5
+                                font.pixelSize: 11
                             }
                         }
 
@@ -674,8 +723,13 @@ Item {
                                 color: "#9AA2B8"; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight
                             }
                             Rectangle {
+                                height: 30; implicitWidth: dolphLbl.implicitWidth + 20; radius: 9; color: "#1AFFFFFF"; border.width: 1; border.color: "#28FFFFFF"
+                                Text { id: dolphLbl; anchors.centerIn: parent; text: "Open Dolphin"; color: "#F5F6FA"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.launchNativeApp("files") }
+                            }
+                            Rectangle {
                                 height: 30; implicitWidth: dropLbl.implicitWidth + 22; radius: 9; color: "#5E8BFF"
-                                Text { id: dropLbl; anchors.centerIn: parent; text: "+ Drop & Run File"; color: "#06080E"; font.pixelSize: 11.5; font.weight: Font.Bold }
+                                Text { id: dropLbl; anchors.centerIn: parent; text: "+ Drop & Run File"; color: "#06080E"; font.pixelSize: 12; font.weight: Font.Bold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dropinDialog.open() }
                             }
                         }
@@ -699,10 +753,10 @@ Item {
                                         Image { anchors.fill: parent; source: modelData.capsule_uri || ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                     }
                                     Text { text: modelData.title; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.Bold; Layout.preferredWidth: 210; elide: Text.ElideRight }
-                                    Text { text: modelData.runtime_badge; color: "#9AA2B8"; font.pixelSize: 11.5; Layout.fillWidth: true; elide: Text.ElideRight }
+                                    Text { text: modelData.runtime_badge; color: "#9AA2B8"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
                                     Rectangle {
                                         height: 30; implicitWidth: 78; radius: 9; color: "#F5F6FA"
-                                        Text { anchors.centerIn: parent; text: "Launch"; color: "#07090F"; font.pixelSize: 11.5; font.weight: Font.Bold }
+                                        Text { anchors.centerIn: parent; text: "Launch"; color: "#07090F"; font.pixelSize: 12; font.weight: Font.Bold }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.launchGameById(modelData.id) }
                                     }
                                 }
@@ -711,23 +765,183 @@ Item {
                         Item { Layout.fillHeight: true }
                     }
 
-                    Rectangle {
+                    // Real Interactive Linux Shell (Konsole Embedded + Native Konsole Launcher)
+                    ColumnLayout {
                         visible: desk.openAppId === "terminal"
                         anchors.fill: parent
                         anchors.margins: 14
-                        radius: 12
-                        color: "#E6080A0F"
-                        border.width: 1
-                        border.color: "#1CFFFFFF"
-                        Text {
-                            anchors.fill: parent
-                            anchors.margins: 16
-                            color: "#D5DCEB"
-                            font.family: "monospace"
-                            font.pixelSize: 12
-                            wrapMode: Text.WordWrap
-                            text: "gamer@vortexos:~$ vortex-gpu-probe\n[VortexOS GPU] " + vortex.gpuSummary + "\n[VortexOS GPU] " + vortex.waydroidGpuBadge + "\n\ngamer@vortexos:~$ vortex-mode status\nMode: normal  |  VortexOS 2.0 Aether Tactile (Plasma 6 Wayland)\nKernel: 7.1.8-ogc (ntsync=active, binder_linux=active, sched_ext=scx_lavd)\nRAM: " + vortex.ramSummary + "  |  Power: " + vortex.packagePower
+                        spacing: 10
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: (vortex.userName || "gamer") + "@vortexos:" + vortex.shellCwd + "  ·  Real Linux bash"
+                                color: "#8FA8FF"
+                                font.family: "monospace"
+                                font.pixelSize: 11
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                height: 26; implicitWidth: natKonLbl.implicitWidth + 18; radius: 8
+                                color: "#1AFFFFFF"; border.width: 1; border.color: "#28FFFFFF"
+                                Text { id: natKonLbl; anchors.centerIn: parent; text: "Open Native Konsole"; color: "#F5F6FA"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.launchNativeApp("terminal") }
+                            }
                         }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 12
+                            color: "#E6080A0F"
+                            border.width: 1
+                            border.color: "#1CFFFFFF"
+                            clip: true
+
+                            Flickable {
+                                id: termFlick
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                contentWidth: width
+                                contentHeight: termOut.implicitHeight + 12
+                                clip: true
+                                onContentHeightChanged: {
+                                    if (contentHeight > height) contentY = contentHeight - height
+                                }
+                                Text {
+                                    id: termOut
+                                    width: parent.width
+                                    color: "#D5DCEB"
+                                    font.family: "monospace"
+                                    font.pixelSize: 12
+                                    wrapMode: Text.WrapAnywhere
+                                    text: desk.terminalHistory
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 38
+                            radius: 10
+                            color: "#E60B0E16"
+                            border.width: 1
+                            border.color: termInput.activeFocus ? "#665E8BFF" : "#22FFFFFF"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 8
+                                spacing: 8
+                                Text {
+                                    text: "$"
+                                    color: "#5E8BFF"
+                                    font.family: "monospace"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                }
+                                TextField {
+                                    id: termInput
+                                    Layout.fillWidth: true
+                                    placeholderText: "Run Linux command (ls -a, fastfetch, mkdir ~/Desktop/Test, vortex-mode status)..."
+                                    placeholderTextColor: "#6B748C"
+                                    color: "#F5F6FA"
+                                    font.family: "monospace"
+                                    font.pixelSize: 12
+                                    background: null
+                                    Keys.onReturnPressed: {
+                                        desk.submitTerminalCommand(text)
+                                        text = ""
+                                    }
+                                    Keys.onEnterPressed: {
+                                        desk.submitTerminalCommand(text)
+                                        text = ""
+                                    }
+                                }
+                                Rectangle {
+                                    height: 26; implicitWidth: 52; radius: 7; color: "#5E8BFF"
+                                    Text { anchors.centerIn: parent; text: "Run"; color: "#06080E"; font.pixelSize: 11; font.weight: Font.Bold }
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { desk.submitTerminalCommand(termInput.text); termInput.text = "" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Firefox Browser Launcher Pane
+                    ColumnLayout {
+                        visible: desk.openAppId === "browser"
+                        anchors.centerIn: parent
+                        width: Math.min(460, parent.width - 48)
+                        spacing: 14
+                        Image { Layout.alignment: Qt.AlignHCenter; width: 52; height: 52; source: vortex.appIconUri("browser") }
+                        Text { Layout.alignment: Qt.AlignHCenter; text: "VortexOS Web & Cloud Gaming"; color: "#F5F6FA"; font.pixelSize: 19; font.weight: Font.Bold }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                            color: "#9AA2B8"
+                            font.pixelSize: 12
+                            text: "Right-click anywhere on the desktop for the Circular Radial Action Wheel, press Ctrl+K for Spotlight, or launch Firefox right on top of Aether Tactile."
+                        }
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 10
+                            Rectangle {
+                                height: 38; implicitWidth: 168; radius: 11; color: "#5E8BFF"
+                                Text { anchors.centerIn: parent; text: "Launch Firefox"; color: "#06080E"; font.pixelSize: 12; font.weight: Font.Bold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.launchNativeApp("browser") }
+                            }
+                            Rectangle {
+                                height: 38; implicitWidth: 168; radius: 11; color: "#18FFFFFF"; border.width: 1; border.color: "#2CFFFFFF"
+                                Text { anchors.centerIn: parent; text: "Enter Gaming Mode"; color: "#F5F6FA"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: desk.enterGamingMode() }
+                            }
+                        }
+                    }
+
+                    // Live System Monitor Pane
+                    ColumnLayout {
+                        visible: desk.openAppId === "monitor"
+                        anchors.fill: parent
+                        anchors.margins: 22
+                        spacing: 14
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "VortexOS Hardware Telemetry"; color: "#F5F6FA"; font.pixelSize: 17; font.weight: Font.Bold; Layout.fillWidth: true }
+                            Rectangle {
+                                height: 30; implicitWidth: natMonLbl.implicitWidth + 20; radius: 9; color: "#1AFFFFFF"; border.width: 1; border.color: "#28FFFFFF"
+                                Text { id: natMonLbl; anchors.centerIn: parent; text: "Open Native Monitor"; color: "#F5F6FA"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: vortex.launchNativeApp("monitor") }
+                            }
+                        }
+                        Text { text: vortex.gpuSummary + "  ·  " + vortex.waydroidGpuBadge; color: "#9AA2B8"; font.pixelSize: 12 }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            Repeater {
+                                model: [
+                                    { k: "POWER", v: vortex.packagePower, c: "#5E8BFF" },
+                                    { k: "TEMPERATURE", v: vortex.gpuTemp, c: "#2DD4A0" },
+                                    { k: "GPU CLOCK", v: vortex.gpuClock, c: "#A78BFA" },
+                                    { k: "MEMORY", v: vortex.ramSummary, c: "#F5F6FA" }
+                                ]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    Layout.fillWidth: true; height: 84; radius: 14
+                                    color: "#0DFFFFFF"; border.width: 1; border.color: "#1EFFFFFF"
+                                    ColumnLayout {
+                                        anchors.centerIn: parent; spacing: 6
+                                        Text { Layout.alignment: Qt.AlignHCenter; text: modelData.k; color: "#7E88A2"; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.0 }
+                                        Text { Layout.alignment: Qt.AlignHCenter; text: modelData.v; color: modelData.c; font.pixelSize: 16; font.weight: Font.Bold }
+                                    }
+                                }
+                            }
+                        }
+                        Item { Layout.fillHeight: true }
                     }
 
                     ColumnLayout {
@@ -736,7 +950,7 @@ Item {
                         anchors.margins: 22
                         spacing: 12
                         Text { text: "Waydroid Android 14 Subsystem (GAPPS)"; color: "#F5F6FA"; font.pixelSize: 17; font.weight: Font.Bold }
-                        Text { text: vortex.waydroidGpuBadge + " · libhoudini ARM64 translation · xtmapper keymapper"; color: "#9AA2B8"; font.pixelSize: 12.5 }
+                        Text { text: vortex.waydroidGpuBadge + " · libhoudini ARM64 translation · xtmapper keymapper"; color: "#9AA2B8"; font.pixelSize: 13 }
                         RowLayout {
                             spacing: 10
                             Rectangle {
@@ -818,12 +1032,12 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
-                                Text { text: modelData.title; color: "#F5F6FA"; font.pixelSize: 12.5; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                                Text { text: modelData.sub; color: "#8E98B4"; font.pixelSize: 10.5; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: modelData.title; color: "#F5F6FA"; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: modelData.sub; color: "#8E98B4"; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                             }
                             Rectangle {
                                 height: 20; implicitWidth: kLbl.implicitWidth + 12; radius: 6; color: "#18FFFFFF"
-                                Text { id: kLbl; anchors.centerIn: parent; text: modelData.kind; color: "#B8C0D6"; font.pixelSize: 9.5; font.weight: Font.Bold }
+                                Text { id: kLbl; anchors.centerIn: parent; text: modelData.kind; color: "#B8C0D6"; font.pixelSize: 10; font.weight: Font.Bold }
                             }
                         }
                         MouseArea {
@@ -838,89 +1052,297 @@ Item {
             }
         }
 
-        // ==================== "THE SPINE" SPLIT-ZONE BOTTOM CAPSULE ====================
+        // ==================== SPRING-ANIMATED CIRCULAR RADIAL ACTION WHEEL (RIGHT-CLICK DESKTOP!) ====================
+        Item {
+            id: radialWheel
+            x: desk.radialX - width / 2
+            y: desk.radialY - height / 2
+            width: 250
+            height: 250
+            z: 440
+            visible: opacity > 0.01
+            opacity: desk.radialOpen ? 1.0 : 0.0
+            scale: desk.radialOpen ? 1.0 : 0.65
+            transformOrigin: Item.Center
+
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.15 } }
+            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+            // Outer Frosted Glass Ring
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 14
+                radius: width / 2
+                color: "#BF101219"
+                border.width: 1
+                border.color: "#38FFFFFF"
+
+                // Subtle cobalt ambient refraction halo
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: "#225E8BFF"
+                }
+            }
+
+            // Center Dynamic Hub (Displays Hovered Action Title + Subtitle)
+            Rectangle {
+                anchors.centerIn: parent
+                width: 82
+                height: 82
+                radius: 41
+                z: 3
+                color: "#F00B0D13"
+                border.width: 1
+                border.color: "#38FFFFFF"
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - 12
+                    spacing: 2
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: desk.radialHubTitle
+                        color: "#FFFFFF"
+                        font.pixelSize: 11
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: desk.radialHubSub
+                        color: "#9AA2B8"
+                        font.pixelSize: 9
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            // 6 Orbital Circular Action Nodes (Exact 1:1 Match to Browser Preview!)
+            Repeater {
+                model: [
+                    { deg: -90, label: "Gaming Mode", sub: "Gamescope", ico: "gamepad-2", act: "gaming" },
+                    { deg: -30, label: "Files", sub: "~/Games", ico: "folder", act: "files" },
+                    { deg: 30, label: "Settings", sub: "Personalize", ico: "sliders-horizontal", act: "settings" },
+                    { deg: 90, label: "Lock Screen", sub: "Secure", ico: "lock", act: "lock" },
+                    { deg: 150, label: "Wallpaper", sub: "Next 4K", ico: "image", act: "wallpaper" },
+                    { deg: 210, label: "Konsole", sub: "Terminal", ico: "terminal", act: "terminal" }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property real rad: modelData.deg * Math.PI / 180.0
+                    x: 125 + Math.cos(rad) * 76 - width / 2
+                    y: 125 + Math.sin(rad) * 76 - height / 2
+                    width: 46
+                    height: 46
+                    radius: 23
+                    z: 4
+                    scale: rwNodeM.containsMouse ? 1.12 : 1.0
+                    color: rwNodeM.containsMouse ? desk.accentColor : "#1AFFFFFF"
+                    border.width: 1
+                    border.color: rwNodeM.containsMouse ? "#FFFFFF" : "#2EFFFFFF"
+
+                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                    // Outer cobalt glow ring on hover
+                    Rectangle {
+                        visible: rwNodeM.containsMouse
+                        anchors.centerIn: parent
+                        width: parent.width + 10
+                        height: parent.height + 10
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 2
+                        border.color: "#665E8BFF"
+                    }
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        source: vortex.uiIconUri(modelData.ico)
+                        smooth: true
+                    }
+
+                    MouseArea {
+                        id: rwNodeM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: {
+                            desk.radialHubTitle = modelData.label
+                            desk.radialHubSub = modelData.sub
+                        }
+                        onClicked: {
+                            desk.radialOpen = false
+                            if (modelData.act === "gaming") desk.enterGamingMode()
+                            else if (modelData.act === "files") desk.openApp("files", "Files", "files")
+                            else if (modelData.act === "settings") desk.openApp("settings", "System Settings", "settings")
+                            else if (modelData.act === "lock") desk.requestLock()
+                            else if (modelData.act === "wallpaper") vortex.cycleWallpaper()
+                            else if (modelData.act === "terminal") desk.openApp("terminal", "Konsole", "terminal")
+                        }
+                    }
+                }
+            }
+        }
+
+        // ==================== "THE SPINE" GAUSSIAN MAGNETIC BOTTOM CAPSULE ====================
         Rectangle {
             id: spineDock
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 14
+            anchors.bottomMargin: 12
             anchors.horizontalCenter: parent.horizontalCenter
-            height: 62
+            height: 64
             implicitWidth: spineRow.implicitWidth + 24
             radius: 22
-            z: 80
+            z: 260
             color: "#CC12141C"
             border.width: 1
-            border.color: "#2CFFFFFF"
+            border.color: "#32FFFFFF"
 
             RowLayout {
                 id: spineRow
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: 8
 
-                // Zone 1: Command Orb (Spotlight Ctrl+K)
+                // Zone 1: Command Orb (Spotlight Ctrl+K, lifts -4px & scales 1.06 on hover)
                 Rectangle {
-                    width: 42; height: 42; radius: 14
-                    color: orbM.containsMouse ? "#385E8BFF" : "#1C5E8BFF"
-                    border.width: 1; border.color: "#555E8BFF"
+                    width: 46; height: 46; radius: 15
+                    color: orbM.containsMouse ? "#525E8BFF" : "#265E8BFF"
+                    border.width: 1; border.color: orbM.containsMouse ? "#AA5E8BFF" : "#665E8BFF"
+                    scale: orbM.containsMouse ? 1.06 : 1.0
+                    transform: Translate { y: orbM.containsMouse ? -4 : 0; Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutBack } } }
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
                     VortexLogo { anchors.centerIn: parent; width: 20; height: 20; accentColor: "#F5F6FA" }
                     MouseArea {
                         id: orbM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { desk.spotlightOpen = !desk.spotlightOpen; if (desk.spotlightOpen) spotInput.forceActiveFocus() }
+                        onClicked: { desk.radialOpen = false; desk.spotlightOpen = !desk.spotlightOpen; if (desk.spotlightOpen) spotInput.forceActiveFocus() }
                     }
                 }
 
-                Rectangle { width: 1; height: 28; color: "#22FFFFFF" }
+                Rectangle { width: 1; height: 30; color: "#24FFFFFF" }
 
-                // Zone 2: Papirus SVG App Icons with Spring Magnification
-                Repeater {
-                    model: [
-                        { id: "files", name: "Files", icon: "files" },
-                        { id: "games", name: "3-Platform Library", icon: "steam" },
-                        { id: "android", name: "Waydroid Android", icon: "android" },
-                        { id: "terminal", name: "Konsole", icon: "terminal" },
-                        { id: "settings", name: "System Settings", icon: "settings" }
-                    ]
-                    delegate: Item {
-                        required property var modelData
-                        readonly property bool isOpen: desk.windowVisible && desk.openAppId === modelData.id
-                        width: 46; height: 46
+                // Zone 2: Gaussian Magnetic Bell-Curve Papirus App Icons (Exact 1:1 Match to Browser Preview!)
+                Row {
+                    id: spineIconsRow
+                    spacing: 6
+                    height: 46
 
-                        Image {
-                            anchors.centerIn: parent
-                            width: dM.containsMouse ? 48 : 40
-                            height: dM.containsMouse ? 48 : 40
-                            source: vortex.appIconUri(modelData.icon)
-                            asynchronous: true
-                            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-                            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-                        }
+                    HoverHandler {
+                        id: dockHover
+                    }
 
-                        Rectangle {
-                            visible: isOpen
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: -4
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 14; height: 3; radius: 1.5
-                            color: "#5E8BFF"
-                        }
+                    Repeater {
+                        id: spineRepeater
+                        model: [
+                            { id: "files", name: "Files", icon: "files" },
+                            { id: "browser", name: "Firefox", icon: "browser" },
+                            { id: "games", name: "3-Platform Library", icon: "steam" },
+                            { id: "android", name: "Waydroid Android", icon: "android" },
+                            { id: "terminal", name: "Konsole", icon: "terminal" },
+                            { id: "monitor", name: "System Monitor", icon: "monitor" },
+                            { id: "settings", name: "Settings", icon: "settings" }
+                        ]
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+                            readonly property bool isOpen: desk.windowVisible && desk.openAppId === modelData.id
+                            // Gaussian bell-curve magnification: f = exp(-(d^2) / (2 * 72^2)) with zero layout loop
+                            readonly property real nominalCenterX: index * 52 + 23
+                            readonly property real mappedPointerX: dockHover.hovered && spineIconsRow.width > 0
+                                ? (dockHover.point.position.x * (spineRepeater.count * 52 - 6) / spineIconsRow.width)
+                                : -9999
+                            readonly property real dist: dockHover.hovered ? Math.abs(mappedPointerX - nominalCenterX) : 9999
+                            readonly property real mag: dockHover.hovered ? Math.exp(-(dist * dist) / (2.0 * 72.0 * 72.0)) : 0.0
 
-                        MouseArea {
-                            id: dM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: desk.openApp(modelData.id, modelData.name, modelData.icon)
+                            width: Math.round(46 * (1.0 + 0.28 * mag))
+                            height: 46
+                            Behavior on width { NumberAnimation { duration: 75 } }
+
+                            // Floating Glass Tooltip Pill (fades & lifts cleanly on hover)
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: dM.containsMouse ? 64 : 58
+                                height: 24
+                                implicitWidth: tipTxt.implicitWidth + 20
+                                radius: 8
+                                z: 30
+                                opacity: dM.containsMouse ? 1.0 : 0.0
+                                visible: opacity > 0.01
+                                color: "#EB12141C"
+                                border.width: 1
+                                border.color: "#38FFFFFF"
+                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                                Behavior on anchors.bottomMargin { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                                Text {
+                                    id: tipTxt
+                                    anchors.centerIn: parent
+                                    text: modelData.name
+                                    color: "#FFFFFF"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+
+                            // Magnifying & Lifting App Icon
+                            Image {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 3 + Math.round(11 * mag)
+                                width: 40
+                                height: 40
+                                scale: 1.0 + 0.40 * mag
+                                transformOrigin: Item.Bottom
+                                source: vortex.appIconUri(modelData.icon)
+                                smooth: true
+                                mipmap: true
+                                asynchronous: true
+                                Behavior on scale { NumberAnimation { duration: 75 } }
+                                Behavior on anchors.bottomMargin { NumberAnimation { duration: 75 } }
+                            }
+
+                            // Glowing Cobalt Running App Indicator Bar
+                            Rectangle {
+                                visible: isOpen
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: -5
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 14; height: 3; radius: 1.5
+                                color: desk.accentColor
+                            }
+
+                            MouseArea {
+                                id: dM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: desk.openApp(modelData.id, modelData.name, modelData.icon)
+                            }
                         }
                     }
                 }
 
-                Rectangle { width: 1; height: 28; color: "#22FFFFFF" }
+                Rectangle { width: 1; height: 30; color: "#24FFFFFF" }
 
-                // Zone 3: Luminous Gaming Mode Pod
+                // Zone 3: Luminous Gaming Mode Pod (lifts -2px on hover)
                 Rectangle {
-                    height: 40
-                    implicitWidth: gmRow.implicitWidth + 24
+                    height: 44
+                    implicitWidth: gmRow.implicitWidth + 26
                     radius: 14
-                    color: gmM.containsMouse ? "#5E8BFF" : "#265E8BFF"
+                    color: gmM.containsMouse ? desk.accentColor : "#385E8BFF"
                     border.width: 1
-                    border.color: "#775E8BFF"
+                    border.color: gmM.containsMouse ? "#AAFFFFFF" : "#775E8BFF"
+                    transform: Translate { y: gmM.containsMouse ? -2 : 0; Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } }
+                    Behavior on color { ColorAnimation { duration: 160 } }
                     RowLayout {
                         id: gmRow
                         anchors.centerIn: parent
@@ -928,7 +1350,7 @@ Item {
                         Image { width: 15; height: 15; source: vortex.uiIconUri("gamepad-2") }
                         Text {
                             text: "Gaming"
-                            color: gmM.containsMouse ? "#06080E" : "#F5F6FA"
+                            color: gmM.containsMouse ? "#06080E" : "#FFFFFF"
                             font.pixelSize: 12
                             font.weight: Font.Bold
                         }
