@@ -150,10 +150,13 @@ if [ -d /ctx/launcher/vortex_launcher/assets/wallpapers ]; then
     cp -av /ctx/launcher/vortex_launcher/assets/wallpapers/. /usr/share/wallpapers/VortexOS/contents/images/
 fi
 
-# Ensure all VortexOS binaries are executable and register .exe/.apk MIME handlers
+# Ensure all VortexOS binaries are executable and register .exe/.apk MIME handlers & icons
 chmod 0755 /usr/bin/vortex-*
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database /usr/share/applications || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
 fi
 
 # 4. Write variant marker so runtime tools know whether open or nvidia flavor is installed
@@ -180,8 +183,15 @@ if [ -f /usr/lib/os-release ]; then
     fi
 fi
 
-# 5b. Disable upstream Bazzite terminal MOTD so VortexOS displays its own branding cleanly
-rm -f /etc/profile.d/user-motd.sh /etc/profile.d/ublue-os-motd.sh /usr/etc/profile.d/user-motd.sh || true
+# 5b. Disable upstream Bazzite terminal MOTD & first-login popups (Portal + Announcements)
+rm -f \
+    /etc/profile.d/user-motd.sh \
+    /etc/profile.d/ublue-os-motd.sh \
+    /usr/etc/profile.d/user-motd.sh \
+    /etc/xdg/autostart/bazzite-announcement.desktop \
+    /etc/xdg/autostart/bazzite-portal.desktop \
+    /etc/skel/.config/autostart/bazzite-portal.desktop \
+    /usr/etc/skel/.config/autostart/bazzite-portal.desktop || true
 if [ -f /usr/libexec/ublue-motd ]; then
     printf '#!/usr/bin/env bash\nexit 0\n' > /usr/libexec/ublue-motd
     chmod 0755 /usr/libexec/ublue-motd

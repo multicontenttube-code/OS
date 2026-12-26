@@ -36,16 +36,22 @@ if _VENV_PY.is_file() and Path(sys.executable).resolve() != _VENV_PY.resolve() a
     os.environ["VORTEX_VOICE_NO_REEXEC"] = "1"
     os.execv(str(_VENV_PY), [str(_VENV_PY), *sys.argv])
 
-DEFAULT_REF_CANDIDATES = (
-    Path(os.environ.get("VORTEX_AXIS_VOICE_REF", "")),
-    Path("/usr/share/vortexos/voices/axis-sheldon-ref.wav"),
-    Path(__file__).resolve().parents[3] / "usr" / "share" / "vortexos" / "voices" / "axis-sheldon-ref.wav",
-    Path(__file__).resolve().parents[4] / "design" / "assets" / "voices" / "axis-sheldon-ref.wav",
-)
+def _default_ref_candidates() -> tuple[Path, ...]:
+    cands: list[Path] = []
+    env_ref = os.environ.get("VORTEX_AXIS_VOICE_REF", "").strip()
+    if env_ref:
+        cands.append(Path(env_ref))
+    cands.append(Path("/usr/share/vortexos/voices/axis-sheldon-ref.wav"))
+    parents = Path(__file__).resolve().parents
+    if len(parents) > 3:
+        cands.append(parents[3] / "usr" / "share" / "vortexos" / "voices" / "axis-sheldon-ref.wav")
+    if len(parents) > 4:
+        cands.append(parents[4] / "design" / "assets" / "voices" / "axis-sheldon-ref.wav")
+    return tuple(cands)
 
 
 def resolve_default_ref() -> Path:
-    for cand in DEFAULT_REF_CANDIDATES:
+    for cand in _default_ref_candidates():
         if str(cand) and cand.is_file():
             return cand
     return Path("/usr/share/vortexos/voices/axis-sheldon-ref.wav")

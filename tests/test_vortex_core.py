@@ -1127,7 +1127,17 @@ Boot0009* UEFI: PXE IPv4 Network\tPciRoot(0x0)
         self.assertIn("xcb-util-cursor", build_sh)
         self.assertIn("flatpak-add-fedora-repos.service", build_sh)
         self.assertIn("vortex-flatpak-preinstall.service", build_sh)
+        self.assertIn("bazzite-announcement.desktop", build_sh)
+        self.assertIn("bazzite-portal.desktop", build_sh)
         self.assertTrue((REPO_ROOT / "system_files/etc/profile.d/90-vortexos-motd.sh").is_file())
+        self.assertTrue((REPO_ROOT / "system_files/usr/share/icons/hicolor/scalable/apps/vortexos.svg").is_file())
+
+        # 6. No unguarded bluetoothctl hang or shallow-path parents[3] crash on real Linux /usr/bin
+        periph_src = (REPO_ROOT / "system_files/usr/lib/vortexos/vortex_core/peripherals.py").read_text(encoding="utf-8")
+        self.assertIn("stdin=subprocess.DEVNULL", periph_src)
+        self.assertIn("timeout=2", periph_src)
+        self.assertNotIn("DEFAULT_REF_CANDIDATES =", voice_py)
+        self.assertIn("len(parents) > 3", voice_py)
 
 
 if __name__ == "__main__":

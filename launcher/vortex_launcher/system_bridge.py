@@ -395,9 +395,19 @@ class SystemBridge:
             return list(self._efi_entries_cache)
         detected: list[dict[str, str]] = []
         if shutil.which("efibootmgr"):
-            probe = subprocess.run(["efibootmgr", "-v"], capture_output=True, text=True, check=False)
-            if probe.returncode == 0:
-                detected = self._probe_other_os_entries(probe.stdout)
+            try:
+                probe = subprocess.run(
+                    ["efibootmgr", "-v"],
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=3,
+                    check=False,
+                )
+                if probe.returncode == 0:
+                    detected = self._probe_other_os_entries(probe.stdout)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         self._efi_entries_cache = detected
         return list(detected)
 

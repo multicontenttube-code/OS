@@ -45,6 +45,7 @@ EOF
     # Create user OOBE first-run marker so Launcher displays the 4-step OOBE once
     USER_HOME="$(getent passwd "${PRIMARY_USER}" | cut -d: -f6)"
     if [ -n "${USER_HOME}" ] && [ -d "${USER_HOME}" ]; then
+        rm -f "${USER_HOME}/.config/autostart/bazzite-portal.desktop" || true
         mkdir -p "${USER_HOME}/.config/vortexos"
         touch "${USER_HOME}/.config/vortexos/.run-oobe"
         chown -R "${PRIMARY_USER}:${PRIMARY_USER}" "${USER_HOME}/.config/vortexos"

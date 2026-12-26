@@ -271,10 +271,20 @@ def parse_waydroid_app_list(output: str) -> list[GameEntry]:
 def discover_waydroid_apps() -> list[GameEntry]:
     if not shutil.which("waydroid"):
         return []
-    proc = subprocess.run(["waydroid", "app", "list"], capture_output=True, text=True, check=False)
-    if proc.returncode != 0:
+    try:
+        proc = subprocess.run(
+            ["waydroid", "app", "list"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return []
+        return parse_waydroid_app_list(proc.stdout)
+    except (OSError, subprocess.TimeoutExpired):
         return []
-    return parse_waydroid_app_list(proc.stdout)
 
 
 def discover_linux_desktop_games(apps_dirs: list[Path] | None = None) -> list[GameEntry]:

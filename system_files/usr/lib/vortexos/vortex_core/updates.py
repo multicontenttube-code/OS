@@ -84,10 +84,20 @@ def list_deployments(*, preview_mode: bool = False) -> list[BootcDeployment]:
                 is_pinned=True,
             ),
         ]
-    proc = subprocess.run(["bootc", "status", "--json"], capture_output=True, text=True, check=False)
-    if proc.returncode != 0:
+    try:
+        proc = subprocess.run(
+            ["bootc", "status", "--json"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=4,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return []
+        return parse_bootc_deployments(proc.stdout)
+    except (OSError, subprocess.TimeoutExpired):
         return []
-    return parse_bootc_deployments(proc.stdout)
 
 
 def pin_deployment(index: int, *, unpin: bool = False, preview_mode: bool = False) -> tuple[int, str]:
@@ -95,24 +105,33 @@ def pin_deployment(index: int, *, unpin: bool = False, preview_mode: bool = Fals
         action = "Unpinned" if unpin else "Pinned"
         return 0, f"{action} deployment #{index} (protected from automatic GC)."
     cmd = ["ostree", "admin", "pin", *(["-u"] if unpin else []), str(index)]
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    if proc.returncode == 0:
-        return 0, f"{'Unpinned' if unpin else 'Pinned'} OS snapshot #{index}."
-    return proc.returncode, proc.stderr.strip() or f"ostree pin failed ({proc.returncode})."
+    try:
+        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=8, check=False)
+        if proc.returncode == 0:
+            return 0, f"{'Unpinned' if unpin else 'Pinned'} OS snapshot #{index}."
+        return proc.returncode, proc.stderr.strip() or f"ostree pin failed ({proc.returncode})."
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, f"ostree pin timed out: {exc}"
 
 
 def trigger_rollback(*, preview_mode: bool = False) -> tuple[int, str]:
     if preview_mode or not shutil.which("bootc"):
         return 0, "Queued atomic rollback to previous snapshot (takes effect on next reboot)."
-    proc = subprocess.run(["bootc", "rollback"], capture_output=True, text=True, check=False)
-    if proc.returncode == 0:
-        return 0, "Atomic rollback queued — reboot to enter previous VortexOS deployment."
-    return proc.returncode, proc.stderr.strip() or f"bootc rollback failed ({proc.returncode})."
+    try:
+        proc = subprocess.run(["bootc", "rollback"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10, check=False)
+        if proc.returncode == 0:
+            return 0, "Atomic rollback queued — reboot to enter previous VortexOS deployment."
+        return proc.returncode, proc.stderr.strip() or f"bootc rollback failed ({proc.returncode})."
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, f"bootc rollback timed out: {exc}"
 
 
 def check_atomic_updates(*, preview_mode: bool = False) -> tuple[int, str]:
     if preview_mode or not shutil.which("bootc"):
         return 0, "System up to date · Cosign Sigstore digest verified (a8f31c9)."
-    proc = subprocess.run(["bootc", "upgrade", "--check"], capture_output=True, text=True, check=False)
-    out = (proc.stdout or proc.stderr).strip()
-    return proc.returncode, out or "Checked upstream bootc image."
+    try:
+        proc = subprocess.run(["bootc", "upgrade", "--check"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15, check=False)
+        out = (proc.stdout or proc.stderr).strip()
+        return proc.returncode, out or "Checked upstream bootc image."
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, f"Update check timed out: {exc}"

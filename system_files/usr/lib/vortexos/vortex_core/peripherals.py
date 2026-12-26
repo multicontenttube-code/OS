@@ -101,29 +101,54 @@ def list_audio_sinks(*, preview_mode: bool = False) -> list[AudioSink]:
             AudioSink("58", "Galaxy Buds Pro (Bluetooth)", "bluetooth", False, 68),
             AudioSink("64", "HDMI / DisplayPort Audio", "hdmi", False, 80),
         ]
-    proc = subprocess.run(["wpctl", "status"], capture_output=True, text=True, check=False)
-    parsed = parse_wpctl_sinks(proc.stdout) if proc.returncode == 0 else []
+    try:
+        proc = subprocess.run(
+            ["wpctl", "status"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        parsed = parse_wpctl_sinks(proc.stdout) if proc.returncode == 0 else []
+    except (OSError, subprocess.TimeoutExpired):
+        parsed = []
     return parsed or [AudioSink("0", "Default PipeWire Sink", "speaker", True, 75)]
 
 
 def set_default_audio_sink(sink_id: str, *, preview_mode: bool = False) -> tuple[int, str]:
     if preview_mode or not shutil.which("wpctl"):
         return 0, f"Switched default audio output -> Sink #{sink_id}"
-    proc = subprocess.run(["wpctl", "set-default", str(sink_id)], capture_output=True, text=True, check=False)
-    return proc.returncode, "Audio output switched." if proc.returncode == 0 else proc.stderr.strip()
+    try:
+        proc = subprocess.run(
+            ["wpctl", "set-default", str(sink_id)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        return proc.returncode, "Audio output switched." if proc.returncode == 0 else proc.stderr.strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, f"Audio switch timed out: {exc}"
 
 
 def set_master_volume(percent: int, *, preview_mode: bool = False) -> tuple[int, str]:
     clamped = max(0, min(100, int(percent)))
     if preview_mode or not shutil.which("wpctl"):
         return 0, f"Master volume -> {clamped}%"
-    proc = subprocess.run(
-        ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{clamped / 100.0:.2f}"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return proc.returncode, f"Volume -> {clamped}%" if proc.returncode == 0 else proc.stderr.strip()
+    try:
+        proc = subprocess.run(
+            ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{clamped / 100.0:.2f}"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+        return proc.returncode, f"Volume -> {clamped}%" if proc.returncode == 0 else proc.stderr.strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, f"Volume update timed out: {exc}"
 
 
 def list_bluetooth_devices(*, preview_mode: bool = False) -> list[BluetoothDevice]:
@@ -133,16 +158,43 @@ def list_bluetooth_devices(*, preview_mode: bool = False) -> list[BluetoothDevic
             BluetoothDevice("88:C9:D0:44:55:66", "Galaxy Buds Pro", "audio", False),
             BluetoothDevice("C0:28:8D:77:88:99", "Xbox Wireless Controller", "controller", False),
         ]
-    all_p = subprocess.run(["bluetoothctl", "devices"], capture_output=True, text=True, check=False)
-    conn_p = subprocess.run(["bluetoothctl", "devices", "Connected"], capture_output=True, text=True, check=False)
-    if all_p.returncode != 0:
+    try:
+        all_p = subprocess.run(
+            ["bluetoothctl", "devices"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        if all_p.returncode != 0:
+            return []
+        conn_p = subprocess.run(
+            ["bluetoothctl", "devices", "Connected"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        return parse_bluetooth_devices(all_p.stdout, conn_p.stdout if conn_p.returncode == 0 else "")
+    except (OSError, subprocess.TimeoutExpired):
         return []
-    return parse_bluetooth_devices(all_p.stdout, conn_p.stdout if conn_p.returncode == 0 else "")
 
 
 def toggle_bluetooth_device(mac: str, connect: bool, *, preview_mode: bool = False) -> tuple[int, str]:
     verb = "connect" if connect else "disconnect"
     if preview_mode or not shutil.which("bluetoothctl"):
         return 0, f"Bluetooth {verb}ed: {mac}"
-    proc = subprocess.run(["bluetoothctl", verb, mac], capture_output=True, text=True, check=False)
-    return proc.returncode, (f"Bluetooth {verb}ed ({mac})." if proc.returncode == 0 else proc.stderr.strip())
+    try:
+        proc = subprocess.run(
+            ["bluetoothctl", verb, mac],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=6,
+            check=False,
+        )
+        return proc.returncode, (f"Bluetooth {verb}ed ({mac})." if proc.returncode == 0 else proc.stderr.strip())
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, f"Bluetooth {verb} timed out: {exc}"
