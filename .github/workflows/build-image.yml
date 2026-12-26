@@ -94,8 +94,13 @@ jobs:
 
       - name: Push & Keyless-Sign OCI image on GHCR
         if: github.event_name != 'pull_request'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           podman push --digestfile /tmp/digest.txt "${{ steps.meta.outputs.image }}:latest"
           podman push "${{ steps.meta.outputs.image }}:${GITHUB_SHA::7}"
           DIGEST="$(cat /tmp/digest.txt)"
-          cosign sign --yes "${{ steps.meta.outputs.image }}@${DIGEST}"
+          cosign sign --yes \
+            --registry-username "${{ github.actor }}" \
+            --registry-password "${GHCR_TOKEN}" \
+            "${{ steps.meta.outputs.image }}@${DIGEST}"
